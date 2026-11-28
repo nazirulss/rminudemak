@@ -43,7 +43,7 @@ const PAGES_CONFIG = [
     ogDescription: 'Cari profil pondok pesantren, Madin, dan TPQ di 14 kecamatan Kabupaten Demak secara interaktif.',
     preloadHero: false,
     useLeaflet: true,
-    h1Title: 'Direktori &amp; Peta Lembaga Keagamaan Kabupaten Demak',
+    h1Title: 'Direktori &amp; Peta Lembaga',
     subtitle: 'Pangkalan Satu Data terpadu Pondok Pesantren, Madin, dan TPQ se-Kabupaten Demak',
     activeTab: 'Semua',
     scripts: ['core-utils.js', 'gis-map.js', 'pesantren-direktori.js']
