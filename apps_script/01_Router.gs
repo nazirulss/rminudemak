@@ -114,6 +114,91 @@ function doPost(e) {
     
     const action = payload.action || 'UNKNOWN';
     let result = { success: false, message: 'Action tidak dikenal' };
+
+    // =========================================================================
+    // MIDDLEWARE KEAMANAN: SESI SERVER (P0) & PENEGAKAN RBAC SERVER (P1)
+    // =========================================================================
+    const PUBLIC_ACTIONS = [
+      'HEALTH_CHECK',
+      'REQUEST_OTP',
+      'auth.admin.requestOtp',
+      'VERIFY_OTP',
+      'auth.admin.verifyOtp',
+      'FAST_LOGIN_EMAIL',
+      'auth.admin.fastLogin',
+      'REGISTER_PESANTREN_SELF',
+      'auth.pesantren.registerSelf',
+      'INCREMENT_BERITA_VIEW',
+      'VIEW_BERITA',
+      'SUBMIT_SAMBANG_DELEGATE',
+      'GET_SAMBANG_STATS',
+      'GET_SAMBANG_DELEGATES'
+    ];
+
+    if (action === 'LOGOUT') {
+      const token = payload.token || (e && e.parameter && e.parameter.token);
+      destroySession(token);
+      return createJsonResponse({ success: true, message: 'Sesi berhasil diakhiri.' });
+    }
+
+    let sessionUser = null;
+    if (!PUBLIC_ACTIONS.includes(action)) {
+      const token = payload.token || (e && e.parameter && e.parameter.token);
+      sessionUser = getSession(token);
+      if (!sessionUser) {
+        return createJsonResponse({
+          success: false,
+          code: 401,
+          message: 'Sesi Anda telah berakhir atau tidak valid. Silakan masuk kembali menggunakan kode OTP.'
+        });
+      }
+
+      // Injeksi identitas terotentikasi ke payload transaksi
+      payload.authSession = sessionUser;
+      payload.operator = sessionUser.name;
+      payload.operatorRole = sessionUser.role;
+
+      // PENEGAKAN RBAC SISI SERVER
+      const role = sessionUser.role;
+      const SUPER_ADMIN_ONLY = [
+        'SAVE_USER', 'DELETE_USER', 'UPDATE_RBAC_PERMISSION',
+        'CLEAN_DUMMY_BERITA', 'CLEAN_SAMBANG_PHONE_NUMBERS', 'CLEANUP_OLD_JPG_LOGOS',
+        'BATCH_IMPORT_PESANTREN', 'EXECUTE_OPTION_B_ENRICH_AND_IMPORT',
+        'FIX_LEADERS_PRIMARY', 'MIGRATE_INITIAL_KLASIFIKASI', 'CALCULATE_KLASIFIKASI'
+      ];
+
+      const ADMIN_CABANG_OR_HIGHER = [
+        'SAVE_PENGURUS_RECORD', 'SAVE_PENGURUS', 'DELETE_PENGURUS_RECORD', 'DELETE_PENGURUS',
+        'SAVE_BERITA', 'SYNC_BERITA', 'SYNC_WEB_CMS', 'DELETE_BERITA',
+        'UPLOAD_BERITA_IMAGE', 'UPLOAD_IMAGE', 'MIGRATE_ASSETS_TO_DRIVE', 'UPLOAD_ASSET'
+      ];
+
+      const VERIFIKASI_ACTIONS = ['UPDATE_VERIFIKASI'];
+
+      if (SUPER_ADMIN_ONLY.includes(action) && role !== 'super_admin') {
+        return createJsonResponse({
+          success: false,
+          code: 403,
+          message: 'Akses ditolak: Aksi ini memerlukan wewenang Super Administrator.'
+        });
+      }
+
+      if (ADMIN_CABANG_OR_HIGHER.includes(action) && role !== 'super_admin' && role !== 'admin_kabupaten') {
+        return createJsonResponse({
+          success: false,
+          code: 403,
+          message: 'Akses ditolak: Aksi ini memerlukan wewenang Admin Kabupaten atau Super Admin.'
+        });
+      }
+
+      if (VERIFIKASI_ACTIONS.includes(action) && role !== 'super_admin' && role !== 'admin_kabupaten' && role !== 'verifikator') {
+        return createJsonResponse({
+          success: false,
+          code: 403,
+          message: 'Akses ditolak: Aksi ini memerlukan wewenang Tim Verifikator atau Pengurus Cabang.'
+        });
+      }
+    }
     
     if (action === 'CREATE_PESANTREN') {
       result = handleCreatePesantren(payload, lock);

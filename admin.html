@@ -4456,13 +4456,6 @@
                 }
             }
 
-            // Auto-restore sesi Super Administrator di lingkungan lokal (127.0.0.1 / localhost)
-            if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
-                const demoUser = DEMO_CREDENTIALS.super_admin_nazirul;
-                applyAuthenticatedSession(demoUser, 'super_admin');
-                return;
-            }
-
             // Bila belum ada sesi aktif, munculkan modal login formal
             IS_LOGGED_IN = false;
             CURRENT_AUTH_USER = null;
@@ -4470,10 +4463,11 @@
             openAdminLoginModal();
         }
 
-        function applyAuthenticatedSession(user, role) {
+        function applyAuthenticatedSession(user, role, token) {
             IS_LOGGED_IN = true;
             CURRENT_AUTH_USER = user;
-            sessionStorage.setItem(AUTH_STORAGE_KEYS.TOKEN, 'rmi_sess_' + Date.now());
+            const validToken = token || sessionStorage.getItem(AUTH_STORAGE_KEYS.TOKEN) || ('rmi_sess_' + Date.now());
+            sessionStorage.setItem(AUTH_STORAGE_KEYS.TOKEN, validToken);
             sessionStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(user));
             sessionStorage.setItem(AUTH_STORAGE_KEYS.ROLE, role);
 
@@ -4637,53 +4631,16 @@
             }
         }
 
-        // 1-KLIK LOGIN CEPAT LANGSUNG
+        // 1-KLIK LOGIN CEPAT: MEMINDAHKAN EMAIL KE OTP DAN MEMINTA KODE VERIFIKASI SECARA AMAN
         async function executeFastLogin(targetEmail) {
             hideAuthAlert();
-            const card = document.getElementById('card-ready-account');
-            const originalCardHtml = card ? card.innerHTML : '';
-            if (card) {
-                card.innerHTML = `
-                    <div class="w-full flex items-center justify-center py-2 gap-2 text-blue-700 font-bold text-xs">
-                        <span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                        <span>Mengautentikasi Akun ${targetEmail}...</span>
-                    </div>
-                `;
+            switchAdminAuthTab('otp');
+            const emailInput = document.getElementById('otp-auth-email');
+            if (emailInput) {
+                emailInput.value = targetEmail;
             }
-
-            try {
-                let userObj = null;
-                try {
-                    const res = await fetch(APPS_SCRIPT_WEBAPP_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            action: 'FAST_LOGIN_EMAIL',
-                            email: targetEmail
-                        })
-                    });
-                    const data = await res.json();
-                    if (data && data.success && data.user) {
-                        userObj = data.user;
-                    } else if (data && data.message) {
-                        throw new Error(data.message);
-                    }
-                } catch (netErr) {
-                    console.warn("GAS Login Offline Fallback:", netErr);
-                    if (targetEmail === 'nazirulmuhammad1992@gmail.com') {
-                        userObj = DEMO_CREDENTIALS.super_admin_nazirul;
-                    } else {
-                        throw new Error(netErr.message || 'Email belum terdaftar.');
-                    }
-                }
-
-                if (userObj) {
-                    applyAuthenticatedSession(userObj, userObj.roleKey || userObj.role || 'super_admin');
-                    showToast('success', `Ahlan wa Sahlan, ${userObj.name}!`);
-                }
-            } catch (err) {
-                showAuthAlert(err.message || 'Gagal masuk. Pastikan email terdaftar.');
-                if (card) card.innerHTML = originalCardHtml;
-            }
+            showToast('info', `Mengirimkan kode OTP resmi ke ${targetEmail}...`);
+            await handleAdminRequestOtp();
         }
 
         // METODE 1: FORM INPUT EMAIL KUSTOM
@@ -4782,7 +4739,7 @@
                 if (data && data.success && data.user) {
                     clearInterval(adminOtpCooldownTimer);
                     sessionStorage.removeItem('rmi_pending_otp_email');
-                    applyAuthenticatedSession(data.user, data.user.roleKey || data.user.role || 'super_admin');
+                    applyAuthenticatedSession(data.user, data.user.roleKey || data.user.role || 'super_admin', data.token);
                     showToast('success', `Verifikasi Berhasil! Ahlan wa Sahlan, ${data.user.name}`);
                 } else {
                     throw new Error(data?.message || 'Kode OTP tidak sesuai atau sudah kadaluarsa.');
@@ -5184,6 +5141,10 @@
 
         function confirmExecuteLogout() {
             closeLogoutModal();
+            try {
+                // Invalidate session on server cache
+                callAppsScript('LOGOUT').catch(() => {});
+            } catch (e) {}
             clearAuthSession();
             updateActiveUserProfile(null, 'guest');
             showToast('info', 'Sesi Anda telah berhasil diakhiri.');
@@ -6348,8 +6309,8 @@
             }
         }
 
-        // Generic API Caller ke Google Apps Script (Siap Digunakan saat URL terisi)
-        async function callAppsScript(action, payload) {
+        // Generic API Caller ke Google Apps Script (Terotentikasi & Terproteksi Sesi Server)
+        async function callAppsScript(action, payload = {}) {
             if (!APPS_SCRIPT_WEBAPP_URL) {
                 // Mode Simulasi Lokal jika URL belum dideploy
                 console.log("[Simulasi Apps Script Backend] Action:", action, payload);
@@ -6358,12 +6319,32 @@
             }
 
             try {
+                // Injeksi token sesi aktif dari sessionStorage
+                const token = sessionStorage.getItem(AUTH_STORAGE_KEYS.TOKEN) || '';
+                const bodyPayload = { action, token, ...payload };
+
                 const response = await fetch(APPS_SCRIPT_WEBAPP_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action, ...payload })
+                    body: JSON.stringify(bodyPayload)
                 });
-                return await response.json();
+                const resJson = await response.json();
+
+                // Tangani sesi kedaluwarsa / token invalid (401)
+                if (resJson && resJson.code === 401) {
+                    showToast('error', resJson.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+                    clearAuthSession();
+                    openAdminLoginModal();
+                    return resJson;
+                }
+
+                // Tangani akses ditolak wewenang tidak cukup (403)
+                if (resJson && resJson.code === 403) {
+                    showToast('error', resJson.message || 'Akses ditolak: Anda tidak memiliki wewenang untuk aksi ini.');
+                    return resJson;
+                }
+
+                return resJson;
             } catch (err) {
                 console.error("Gagal menghubungi Apps Script:", err);
                 return { success: false, error: err.message };

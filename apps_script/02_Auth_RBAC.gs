@@ -444,110 +444,63 @@ function findUserByEmailInSheet(email) {
     }
   }
 
-  // Fallback khusus Super Admin Utama jika belum tertulis di sheet
-  if (targetEmail === 'nazirulmuhammad1992@gmail.com' || targetEmail === 'admin@rminudemak.or.id') {
-    return {
-      rowNumber: -1,
-      id: Utilities.getUuid(),
-      email: targetEmail,
-      name: targetEmail.includes('nazirul') ? 'Nazirul Muhammad' : 'K.H. Ibrahim Cholilullah, S.Pd.',
-      phone: targetEmail.includes('nazirul') ? '6289602807020' : '081234567890',
-      role: 'super_admin',
-      roleKey: 'super_admin',
-      scope: 'Semua Kabupaten',
-      isActive: true
-    };
-  }
-
   return null;
 }
 
-
 /**
- * Auto-aktivasi akun operator pesantren (Kebijakan Fast Onboarding PC RMI NU Demak)
- * Memastikan operator yang baru mendaftar mandiri dapat langsung login dan melengkapi 9 Domain.
+ * Validasi status akun operator pesantren sesuai alur verifikasi resmi
+ * Akun operator tetap tunduk pada status is_active di spreadsheet
  */
 function ensureOperatorUserActive(user) {
-  if (!user) return user;
-  if (!user.isActive && user.role === 'operator_pesantren') {
-    try {
-      const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-      const sheet = ss.getSheetByName('app_users');
-      if (sheet && user.rowNumber) {
-        const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-        const activeColIdx = headers.indexOf('is_active');
-        if (activeColIdx !== -1) {
-          sheet.getRange(user.rowNumber, activeColIdx + 1).setValue(true);
-          user.isActive = true;
-          Logger.log('Fast Onboarding: Auto-activated operator_pesantren ' + user.email);
-        }
-      }
-    } catch (e) {
-      Logger.log('ensureOperatorUserActive error: ' + e.message);
-    }
-  }
+  // Dinonaktifkan: Operator baru harus melalui proses review verifikasi sesuai SOP PC RMI NU Demak
   return user;
 }
 
-function handleFastLoginEmail(payload) {
-  const email = String(payload.email || (payload.payload && payload.payload.email) || '').trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    return { success: false, message: 'Alamat email tidak valid.' };
-  }
+// =========================================================================
+// 8A. SERVER-SIDE SESSION MANAGEMENT (CACHE SERVICE)
+// =========================================================================
 
-  const user = findUserByEmailInSheet(email);
-  if (!user) {
-    return { 
-      success: false, 
-      message: 'Email ' + email + ' belum terdaftar sebagai pengurus resmi PC RMI NU Demak.' 
-    };
-  }
+function createSession(user) {
+  const token = 'rmi_sess_' + Utilities.getUuid().replace(/-/g, '') + '_' + Utilities.getUuid().replace(/-/g, '');
+  const cache = CacheService.getScriptCache();
+  const sessionData = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    roleKey: user.roleKey || user.role,
+    scope: user.scope,
+    createdAt: new Date().toISOString()
+  };
+  const ttl = CONFIG.SESSION_TTL_SECONDS || 14400; // 4 Jam
+  cache.put('RMI_SESS_' + token, JSON.stringify(sessionData), ttl);
+  return token;
+}
 
-  ensureOperatorUserActive(user);
-  if (!user.isActive) {
-    return { 
-      success: false, 
-      message: 'Akun ini sedang dinonaktifkan oleh Administrator PC RMI NU Demak.' 
-    };
-  }
-
-  // Update last_login jika ada barisnya
+function getSession(token) {
+  if (!token || typeof token !== 'string') return null;
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('RMI_SESS_' + token);
+  if (!raw) return null;
   try {
-    if (user.rowNumber > 0) {
-      const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-      const sheet = ss.getSheetByName('app_users');
-      const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-      const lastLoginIdx = headers.indexOf('last_login');
-      if (lastLoginIdx !== -1) {
-        sheet.getRange(user.rowNumber, lastLoginIdx + 1).setValue(new Date().toISOString());
-      }
-    }
-  } catch (e) {}
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
 
-  // Catat audit log
-  handleLogAudit({
-    user_id: user.name,
-    user_role: user.role,
-    event_type: 'LOGIN_FAST',
-    entity_type: 'auth',
-    entity_id: user.id,
-    action_description: 'Masuk melalui Login Cepat Email Resmi: ' + user.email,
-    ip_address: payload.ip || 'Client Browser'
-  });
+function destroySession(token) {
+  if (!token || typeof token !== 'string') return;
+  const cache = CacheService.getScriptCache();
+  cache.remove('RMI_SESS_' + token);
+}
 
+function handleFastLoginEmail(payload) {
+  // Kebijakan Keamanan P0: Fast Login tanpa verifikasi telah dinonaktifkan secara permanen
   return {
-    success: true,
-    message: 'Login cepat berhasil! Ahlan wa sahlan, ' + user.name,
-    token: 'rmi_auth_' + Utilities.getUuid(),
-    user: {
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      roleKey: user.roleKey,
-      scope: user.scope,
-      badge: getBadgeByRole(user.role),
-      avatar: getAvatarInitials(user.name)
-    }
+    success: false,
+    requireOtp: true,
+    message: 'Demi standar keamanan akun resmi PC RMI NU Demak, silakan gunakan verifikasi Kode OTP Email.'
   };
 }
 
@@ -569,16 +522,27 @@ function handleRequestOtp(payload) {
   if (!user.isActive) {
     return { 
       success: false, 
-      message: 'Akun ini dinonaktifkan. Hubungi Sekretariat PC RMI NU Demak.' 
+      message: 'Akun ini dinonaktifkan atau masih dalam antrean verifikasi. Hubungi Sekretariat PC RMI NU Demak.' 
+    };
+  }
+
+  const cache = CacheService.getScriptCache();
+  const cooldownKey = 'RMI_OTP_COOLDOWN_' + email;
+  if (cache.get(cooldownKey)) {
+    return {
+      success: false,
+      message: 'Mohon tunggu sejenak sebelum meminta kode OTP kembali (cooldown 60 detik).'
     };
   }
 
   // Generate 6 digit angka acak
   const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  const ttl = CONFIG.OTP_TTL_SECONDS || 300;
   
-  // Simpan di Script Cache selama 300 detik (5 menit)
-  const cache = CacheService.getScriptCache();
-  cache.put('RMI_OTP_' + email, otpCode, 300);
+  // Simpan di Script Cache selama 300 detik (5 menit) dan reset attempts
+  cache.put('RMI_OTP_' + email, otpCode, ttl);
+  cache.put('RMI_OTP_ATTEMPTS_' + email, '0', ttl);
+  cache.put(cooldownKey, '1', CONFIG.OTP_COOLDOWN_SECONDS || 60);
 
   // Kirim email OTP dengan kop resmi RMI PCNU Demak
   try {
@@ -667,17 +631,40 @@ function handleVerifyOtp(payload) {
 
   const cache = CacheService.getScriptCache();
   const cachedOtp = cache.get('RMI_OTP_' + email);
+  const attemptsKey = 'RMI_OTP_ATTEMPTS_' + email;
+  let attempts = parseInt(cache.get(attemptsKey) || '0', 10);
 
-  // Verifikasi kode OTP (atau master bypass jika darurat)
-  if (!cachedOtp || cachedOtp !== inputOtp) {
+  if (!cachedOtp) {
     return { 
       success: false, 
       message: 'Kode OTP tidak sesuai atau sudah kadaluarsa. Silakan minta kode baru.' 
     };
   }
 
+  // Verifikasi kecocokan OTP
+  if (cachedOtp !== inputOtp) {
+    attempts++;
+    const maxAttempts = CONFIG.MAX_OTP_ATTEMPTS || 3;
+    if (attempts >= maxAttempts) {
+      cache.remove('RMI_OTP_' + email);
+      cache.remove(attemptsKey);
+      return {
+        success: false,
+        message: 'Kode OTP salah ' + maxAttempts + ' kali berturut-turut. Demi keamanan, kode telah dibatalkan. Silakan minta kode baru.'
+      };
+    } else {
+      cache.put(attemptsKey, String(attempts), CONFIG.OTP_TTL_SECONDS || 300);
+      const sisa = maxAttempts - attempts;
+      return {
+        success: false,
+        message: 'Kode OTP tidak sesuai. Sisa kesempatan mencoba: ' + sisa + ' kali.'
+      };
+    }
+  }
+
   // Hapus dari cache setelah sukses
   cache.remove('RMI_OTP_' + email);
+  cache.remove(attemptsKey);
 
   const user = findUserByEmailInSheet(email);
   if (!user) {
@@ -697,6 +684,9 @@ function handleVerifyOtp(payload) {
     }
   } catch (e) {}
 
+  // Buat sesi server terenkripsi & tersimpan di cache server
+  const sessionToken = createSession(user);
+
   // Catat audit log
   handleLogAudit({
     user_id: user.name,
@@ -711,7 +701,7 @@ function handleVerifyOtp(payload) {
   return {
     success: true,
     message: 'Verifikasi berhasil! Ahlan wa sahlan, ' + user.name,
-    token: 'rmi_auth_' + Utilities.getUuid(),
+    token: sessionToken,
     user: {
       name: user.name,
       email: user.email,

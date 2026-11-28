@@ -12,7 +12,11 @@ const CONFIG = {
   DRIVE_FOLDER_ID: '1SX3ktAHQsfKUIgf7lTZiAQybPGkM2Aq9',
   LOCK_TIMEOUT_MS: 30000,
   KABUPATEN: 'Demak',
-  PROVINSI: 'Jawa Tengah'
+  PROVINSI: 'Jawa Tengah',
+  SESSION_TTL_SECONDS: 14400, // 4 Jam sesi aktif
+  MAX_OTP_ATTEMPTS: 3,        // Batas maksimal kesalahan input OTP
+  OTP_COOLDOWN_SECONDS: 60,   // Jeda permohonan ulang OTP
+  OTP_TTL_SECONDS: 300        // Masa berlaku kode OTP (5 menit)
 };
 
 // 2. DEFINISI 14 TAB SESUAI DATABASE DICTIONARY v1.1
