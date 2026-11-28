@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rmi-demak-pwa-v6';
+const CACHE_NAME = 'rmi-demak-pwa-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

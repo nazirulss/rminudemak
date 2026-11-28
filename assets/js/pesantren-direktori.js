@@ -289,7 +289,232 @@ function buildMadinTpqEmptyNotice(jenisLabel) {
     `;
 }
 
-function renderLembagaCards(lembagaList) {
+// =========================================================================
+// STATE & KONFIGURASI PAGINATION DIREKTORI (12 LEMBAGA PER HALAMAN)
+// =========================================================================
+const DIREKTORI_PER_PAGE = 12;
+let currentDirektoriPage = 1;
+let currentLembagaDataset = [];
+
+function resetDirektoriPagination() {
+    currentDirektoriPage = 1;
+}
+window.resetDirektoriPagination = resetDirektoriPagination;
+
+function changeDirektoriPage(targetPage) {
+    currentDirektoriPage = targetPage;
+    renderLembagaCards(currentLembagaDataset, targetPage);
+    const anchor = document.getElementById('katalog-lembaga-anchor') || document.getElementById('grid-pesantren');
+    if (anchor) {
+        anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+window.changeDirektoriPage = changeDirektoriPage;
+
+function renderDirektoriPagination(totalItems, totalPages, page, startIndex, endIndex) {
+    const container = document.getElementById('direktori-pagination-container');
+    if (!container) return;
+
+    if (totalItems === 0) {
+        container.classList.add('hidden');
+        return;
+    }
+    container.classList.remove('hidden');
+
+    const infoEl = document.getElementById('pagination-info');
+    if (infoEl) {
+        const catLabel = (typeof currentPublicCategory !== 'undefined' && currentPublicCategory === 'Pesantren')
+            ? 'pesantren'
+            : ((typeof currentPublicCategory !== 'undefined' && currentPublicCategory === 'Madin')
+                ? 'madrasah diniyah'
+                : ((typeof currentPublicCategory !== 'undefined' && currentPublicCategory === 'TPQ')
+                    ? 'TPQ'
+                    : 'lembaga'));
+        const startNum = totalItems > 0 ? startIndex + 1 : 0;
+        infoEl.innerHTML = `Menampilkan <span class="font-extrabold text-slate-800">${startNum}</span>–<span class="font-extrabold text-slate-800">${endIndex}</span> dari <span class="font-extrabold text-emerald-800">${totalItems}</span> ${catLabel}`;
+    }
+
+    const controlsEl = document.getElementById('pagination-controls');
+    if (!controlsEl) return;
+
+    if (totalPages <= 1) {
+        controlsEl.innerHTML = '';
+        return;
+    }
+
+    let buttons = [];
+
+    // Tombol Sebelumnya
+    const prevDisabled = page <= 1;
+    buttons.push(`
+        <button type="button" onclick="${prevDisabled ? '' : `changeDirektoriPage(${page - 1})`}" 
+            ${prevDisabled ? 'disabled' : ''} 
+            class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${prevDisabled ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200/60' : 'bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 shadow-2xs hover:shadow-xs cursor-pointer'}" 
+            title="Halaman Sebelumnya">
+            <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+            <span class="hidden sm:inline">Sebelumnya</span>
+        </button>
+    `);
+
+    // Logika angka halaman dengan ellipsis pintar
+    let pagesToRender = [];
+    if (totalPages <= 7) {
+        for (let i = 1; i <= totalPages; i++) pagesToRender.push(i);
+    } else {
+        if (page <= 4) {
+            pagesToRender = [1, 2, 3, 4, 5, '...', totalPages];
+        } else if (page >= totalPages - 3) {
+            pagesToRender = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        } else {
+            pagesToRender = [1, '...', page - 1, page, page + 1, '...', totalPages];
+        }
+    }
+
+    pagesToRender.forEach(p => {
+        if (p === '...') {
+            buttons.push(`<span class="px-1 text-slate-400 font-black text-xs select-none">...</span>`);
+        } else {
+            const isCurrent = p === page;
+            if (isCurrent) {
+                buttons.push(`
+                    <button type="button" class="w-9 h-9 rounded-xl text-xs font-black bg-primary text-white shadow-md border border-primary transition-all select-none">${p}</button>
+                `);
+            } else {
+                buttons.push(`
+                    <button type="button" onclick="changeDirektoriPage(${p})" class="w-9 h-9 rounded-xl text-xs font-bold bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 shadow-2xs transition-all cursor-pointer">${p}</button>
+                `);
+            }
+        }
+    });
+
+    // Tombol Selanjutnya
+    const nextDisabled = page >= totalPages;
+    buttons.push(`
+        <button type="button" onclick="${nextDisabled ? '' : `changeDirektoriPage(${page + 1})`}" 
+            ${nextDisabled ? 'disabled' : ''} 
+            class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${nextDisabled ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200/60' : 'bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 shadow-2xs hover:shadow-xs cursor-pointer'}" 
+            title="Halaman Selanjutnya">
+            <span class="hidden sm:inline">Selanjutnya</span>
+            <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+        </button>
+    `);
+
+    controlsEl.innerHTML = buttons.join('');
+}
+
+function buildLembagaCardHtml(item, favorites) {
+    let badgeColor = 'bg-primary';
+    let badgeLabel = '';
+    let badgeTooltip = '';
+
+    if (item.jenis === 'Pesantren') {
+        const bInfo = getClassificationBadge(item.klasifikasi || item.kategori_atau_metode);
+        badgeColor = bInfo.color;
+        badgeLabel = bInfo.label;
+        badgeTooltip = `${bInfo.label} (${bInfo.sublabel})`;
+    } else if (item.jenis === 'Madin') {
+        badgeColor = 'bg-secondary';
+        badgeLabel = escapeHTML(item.kategori_atau_metode || 'Madin');
+        badgeTooltip = badgeLabel;
+    } else if (item.jenis === 'TPQ') {
+        badgeColor = 'bg-tertiary';
+        badgeLabel = escapeHTML(item.kategori_atau_metode || 'TPQ');
+        badgeTooltip = badgeLabel;
+    }
+
+    const fallbackFoto = (item.foto_url && String(item.foto_url).trim().startsWith('http')) ? item.foto_url : getIslamicFallbackPhoto(item.id || item.nama);
+    const safeFoto = escapeHTML(fallbackFoto);
+    const safeNama = escapeHTML(item.nama);
+    const safePengasuh = escapeHTML(item.pengasuh_atau_kepala || '-');
+    const safeKecamatan = escapeHTML(item.kecamatan || 'Demak');
+    const safeId = escapeHTML(item.id || '');
+    const logoHtml = getPesantrenLogoHtml(item, 'w-11 h-11', 'text-xs');
+
+    const genderInfo = getSantriGenderBadge(item);
+    const isFav = favorites.includes(String(item.id));
+    const favBtnClass = isFav ? 'bg-white text-rose-500 shadow-md' : 'bg-black/30 text-white hover:bg-black/50';
+    const favIconName = isFav ? 'favorite' : 'favorite_border';
+
+    const facilities = getLembagaFacilityPills(item);
+    const visibleFacilities = facilities.slice(0, 2);
+    const extraCount = facilities.length > 2 ? facilities.length - 2 : 0;
+
+    const facilityPillsHtml = visibleFacilities.map(f =>
+        `<span class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[125px]">${escapeHTML(f)}</span>`
+    ).join('') + (extraCount > 0 ? `<span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-md">+${extraCount}</span>` : '');
+
+    const lat = item.latitude || -6.8944;
+    const lng = item.longitude || 110.6386;
+    const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    return `
+        <div class="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col group relative"
+             data-pesantren-id="${safeId}"
+             onmouseenter="handlePesantrenCardHover(event, '${safeId}')" 
+             onmouseleave="handlePesantrenCardLeave()">
+            
+            <!-- Area Foto Cover 16:9 ala pesantren.nu.id -->
+            <div class="h-48 relative bg-slate-100 shrink-0 overflow-hidden cursor-pointer" onclick="bukaModalDetailLembaga('${safeId}')">
+                <img src="${safeFoto}" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1a3ihmmj3mxIwwsci2kFLibHk9xusUT58';" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="${safeNama}" />
+                
+                <!-- Badge Gender Santri (Pojok Kiri Atas) -->
+                <span class="absolute top-3 left-3 ${item.jenis === 'Pesantren' ? genderInfo.bgClass : badgeColor} text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md tracking-wide" title="${badgeTooltip}">
+                    ${item.jenis === 'Pesantren' ? genderInfo.label : badgeLabel}
+                </span>
+
+                <!-- Tombol Favorit / Wishlist (Pojok Kanan Atas) -->
+                <button type="button" data-fav-btn="${safeId}" onclick="togglePesantrenFavorite(event, '${safeId}')" title="Simpan ke Daftar Favorit"
+                    class="absolute top-3 right-3 w-8 h-8 rounded-full ${favBtnClass} backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer z-10">
+                    <span class="material-symbols-outlined text-[18px]">${favIconName}</span>
+                </button>
+
+                <!-- Badge Logo Melayang di Pojok Kiri Bawah Foto -->
+                <div class="absolute bottom-2.5 left-3 z-10 w-11 h-11 rounded-xl bg-white border-2 border-white shadow-md p-0.5 flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105">
+                    ${logoHtml}
+                </div>
+
+                ${item.has_komitmen_pesantren_aman ? `
+                <span class="absolute bottom-2.5 right-3 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/95 text-emerald-800 shadow-sm border border-emerald-200/70" title="Terverifikasi Komitmen Pesantren Ramah Santri">
+                    <span class="material-symbols-outlined text-[12px] text-emerald-600">verified_user</span> Ramah Santri
+                </span>` : ''}
+            </div>
+
+            <!-- Area Konten Kartu -->
+            <div class="p-4 flex flex-col flex-grow">
+                <h3 class="font-extrabold text-[15px] text-slate-900 mb-1 leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors cursor-pointer" title="${safeNama}">
+                    <a href="/pesantren/${encodeURIComponent(generatePesantrenSlug(item))}" onclick="event.preventDefault(); bukaModalDetailLembaga('${safeId}')" class="text-inherit no-underline">${safeNama}</a>
+                </h3>
+                <p class="text-xs font-medium text-slate-500 flex items-center gap-1 mb-1">
+                    <span class="material-symbols-outlined text-[14px] text-emerald-600 shrink-0">location_on</span>
+                    <span class="truncate">Kec. ${safeKecamatan}, Kab. Demak</span>
+                </p>
+                <p class="text-[11px] text-slate-500 flex items-center gap-1 mb-3 truncate" title="${safePengasuh}">
+                    <span class="material-symbols-outlined text-[14px] text-slate-400 shrink-0">${item.jenis === 'Pesantren' ? 'person' : 'supervisor_account'}</span>
+                    <span class="truncate">${safePengasuh}</span>
+                </p>
+
+                <!-- Pills Fasilitas ala pesantren.nu.id -->
+                <div class="flex items-center gap-1.5 flex-wrap mb-4">
+                    ${facilityPillsHtml}
+                </div>
+
+                <!-- Action Bar -->
+                <div class="mt-auto pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                    <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-2 bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/90 hover:border-rose-200 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition-colors">
+                        <span class="material-symbols-outlined text-[14px] text-rose-500">map</span>
+                        <span>Buka Maps</span>
+                    </a>
+                    <a href="/pesantren/${encodeURIComponent(generatePesantrenSlug(item))}" onclick="event.preventDefault(); bukaModalDetailLembaga('${safeId}')" class="px-2.5 py-2 bg-emerald-50/70 hover:bg-emerald-700 text-emerald-800 hover:text-white border border-emerald-200/80 hover:border-emerald-700 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer no-underline">
+                        <span class="material-symbols-outlined text-[14px]">visibility</span>
+                        <span>Detail Profil</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderLembagaCards(lembagaList, page = null) {
     try {
         const gridPesantren = document.getElementById('grid-pesantren');
         const gridMadin = document.getElementById('grid-madin');
@@ -299,174 +524,71 @@ function renderLembagaCards(lembagaList) {
         if (gridMadin) gridMadin.innerHTML = '';
         if (gridTpq) gridTpq.innerHTML = '';
 
-        if (!lembagaList || lembagaList.length === 0) {
-            if (gridPesantren) {
-                gridPesantren.innerHTML = `
-                    <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto my-4">
-                        <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">search_off</span>
-                        <h3 class="text-base font-bold text-slate-800">Tidak Ada Lembaga Ditemukan</h3>
-                        <p class="text-xs text-slate-500 mt-1">Coba sesuaikan kata kunci pencarian atau pilih kecamatan lain.</p>
-                    </div>
-                `;
+        if (Array.isArray(lembagaList)) {
+            currentLembagaDataset = lembagaList;
+        } else if (allLembagaData && allLembagaData.length > 0) {
+            currentLembagaDataset = allLembagaData;
+        } else {
+            currentLembagaDataset = [];
+        }
+
+        if (page !== null && typeof page === 'number') {
+            currentDirektoriPage = page;
+        }
+
+        // Tentukan data yang sesuai dengan kategori aktif
+        let categoryItems = [];
+        if (typeof currentPublicCategory !== 'undefined') {
+            if (currentPublicCategory === 'Pesantren') {
+                categoryItems = currentLembagaDataset.filter(l => l.jenis === 'Pesantren');
+            } else if (currentPublicCategory === 'Madin') {
+                categoryItems = currentLembagaDataset.filter(l => l.jenis === 'Madin');
+            } else if (currentPublicCategory === 'TPQ') {
+                categoryItems = currentLembagaDataset.filter(l => l.jenis === 'TPQ');
+            } else {
+                categoryItems = currentLembagaDataset;
             }
+        } else {
+            categoryItems = currentLembagaDataset;
+        }
+
+        const totalItems = categoryItems.length;
+        const totalPages = Math.ceil(totalItems / DIREKTORI_PER_PAGE) || 1;
+
+        if (currentDirektoriPage > totalPages) currentDirektoriPage = totalPages;
+        if (currentDirektoriPage < 1) currentDirektoriPage = 1;
+
+        const startIndex = (currentDirektoriPage - 1) * DIREKTORI_PER_PAGE;
+        const endIndex = Math.min(startIndex + DIREKTORI_PER_PAGE, totalItems);
+        const pageItems = categoryItems.slice(startIndex, endIndex);
+
+        if (totalItems === 0) {
+            const emptyNotice = `
+                <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto my-4">
+                    <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">search_off</span>
+                    <h3 class="text-base font-bold text-slate-800">Tidak Ada Lembaga Ditemukan</h3>
+                    <p class="text-xs text-slate-500 mt-1">Coba sesuaikan kata kunci pencarian atau pilih kecamatan lain.</p>
+                </div>
+            `;
+            if (gridPesantren) gridPesantren.innerHTML = emptyNotice;
             if (gridMadin) gridMadin.innerHTML = buildMadinTpqEmptyNotice('Madrasah Diniyah (Madin)');
             if (gridTpq) gridTpq.innerHTML = buildMadinTpqEmptyNotice("Taman Pendidikan Al-Qur'an (TPQ)");
+            renderDirektoriPagination(0, 1, 1, 0, 0);
             return;
         }
 
         const favorites = getPesantrenFavorites();
-        const htmlPesantren = [];
-        const htmlMadin = [];
-        const htmlTpq = [];
+        const cardsHtml = pageItems.map(item => buildLembagaCardHtml(item, favorites)).join('');
 
-        lembagaList.forEach(item => {
-            let badgeColor = 'bg-primary';
-            let badgeLabel = '';
-            let badgeTooltip = '';
-            let targetList = null;
-
-            if (item.jenis === 'Pesantren') {
-                const bInfo = getClassificationBadge(item.klasifikasi || item.kategori_atau_metode);
-                badgeColor = bInfo.color;
-                badgeLabel = bInfo.label;
-                badgeTooltip = `${bInfo.label} (${bInfo.sublabel})`;
-                targetList = htmlPesantren;
-            } else if (item.jenis === 'Madin') {
-                badgeColor = 'bg-secondary';
-                badgeLabel = escapeHTML(item.kategori_atau_metode || 'Madin');
-                badgeTooltip = badgeLabel;
-                targetList = htmlMadin;
-            } else if (item.jenis === 'TPQ') {
-                badgeColor = 'bg-tertiary';
-                badgeLabel = escapeHTML(item.kategori_atau_metode || 'TPQ');
-                badgeTooltip = badgeLabel;
-                targetList = htmlTpq;
-            }
-
-            if (targetList) {
-                const fallbackFoto = (item.foto_url && String(item.foto_url).trim().startsWith('http')) ? item.foto_url : getIslamicFallbackPhoto(item.id || item.nama);
-
-                const safeFoto = escapeHTML(fallbackFoto);
-                const safeNama = escapeHTML(item.nama);
-                const safePengasuh = escapeHTML(item.pengasuh_atau_kepala || '-');
-                const safeKecamatan = escapeHTML(item.kecamatan || 'Demak');
-                const safeId = escapeHTML(item.id || '');
-                const logoHtml = getPesantrenLogoHtml(item, 'w-11 h-11', 'text-xs');
-
-                const genderInfo = getSantriGenderBadge(item);
-                const isFav = favorites.includes(String(item.id));
-                const favBtnClass = isFav ? 'bg-white text-rose-500 shadow-md' : 'bg-black/30 text-white hover:bg-black/50';
-                const favIconName = isFav ? 'favorite' : 'favorite_border';
-
-                const facilities = getLembagaFacilityPills(item);
-                const visibleFacilities = facilities.slice(0, 2);
-                const extraCount = facilities.length > 2 ? facilities.length - 2 : 0;
-
-                const facilityPillsHtml = visibleFacilities.map(f =>
-                    `<span class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[125px]">${escapeHTML(f)}</span>`
-                ).join('') + (extraCount > 0 ? `<span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-md">+${extraCount}</span>` : '');
-
-                const lat = item.latitude || -6.8944;
-                const lng = item.longitude || 110.6386;
-                const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-
-                const cardHTML = `
-                    <div class="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col group relative"
-                         data-pesantren-id="${safeId}"
-                         onmouseenter="handlePesantrenCardHover(event, '${safeId}')" 
-                         onmouseleave="handlePesantrenCardLeave()">
-                        
-                        <!-- Area Foto Cover 16:9 ala pesantren.nu.id -->
-                        <div class="h-48 relative bg-slate-100 shrink-0 overflow-hidden cursor-pointer" onclick="bukaModalDetailLembaga('${safeId}')">
-                            <img src="${safeFoto}" onerror="this.onerror=null;this.src='https://lh3.googleusercontent.com/d/1a3ihmmj3mxIwwsci2kFLibHk9xusUT58';" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="${safeNama}" />
-                            
-                            <!-- Badge Gender Santri (Pojok Kiri Atas) -->
-                            <span class="absolute top-3 left-3 ${item.jenis === 'Pesantren' ? genderInfo.bgClass : badgeColor} text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md tracking-wide" title="${badgeTooltip}">
-                                ${item.jenis === 'Pesantren' ? genderInfo.label : badgeLabel}
-                            </span>
-
-                            <!-- Tombol Favorit / Wishlist (Pojok Kanan Atas) -->
-                            <button type="button" data-fav-btn="${safeId}" onclick="togglePesantrenFavorite(event, '${safeId}')" title="Simpan ke Daftar Favorit"
-                                class="absolute top-3 right-3 w-8 h-8 rounded-full ${favBtnClass} backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer z-10">
-                                <span class="material-symbols-outlined text-[18px]">${favIconName}</span>
-                            </button>
-
-                            <!-- Badge Logo Melayang di Pojok Kiri Bawah Foto -->
-                            <div class="absolute bottom-2.5 left-3 z-10 w-11 h-11 rounded-xl bg-white border-2 border-white shadow-md p-0.5 flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105">
-                                ${logoHtml}
-                            </div>
-
-                            ${item.has_komitmen_pesantren_aman ? `
-                            <span class="absolute bottom-2.5 right-3 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/95 text-emerald-800 shadow-sm border border-emerald-200/70" title="Terverifikasi Komitmen Pesantren Ramah Santri">
-                                <span class="material-symbols-outlined text-[12px] text-emerald-600">verified_user</span> Ramah Santri
-                            </span>` : ''}
-                        </div>
-
-                        <!-- Area Konten Kartu -->
-                        <div class="p-4 flex flex-col flex-grow">
-                            <h3 class="font-extrabold text-[15px] text-slate-900 mb-1 leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors cursor-pointer" title="${safeNama}">
-                                <a href="/pesantren/${encodeURIComponent(generatePesantrenSlug(item))}" onclick="event.preventDefault(); bukaModalDetailLembaga('${safeId}')" class="text-inherit no-underline">${safeNama}</a>
-                            </h3>
-                            <p class="text-xs font-medium text-slate-500 flex items-center gap-1 mb-1">
-                                <span class="material-symbols-outlined text-[14px] text-emerald-600 shrink-0">location_on</span>
-                                <span class="truncate">Kec. ${safeKecamatan}, Kab. Demak</span>
-                            </p>
-                            <p class="text-[11px] text-slate-500 flex items-center gap-1 mb-3 truncate" title="${safePengasuh}">
-                                <span class="material-symbols-outlined text-[14px] text-slate-400 shrink-0">${item.jenis === 'Pesantren' ? 'person' : 'supervisor_account'}</span>
-                                <span class="truncate">${safePengasuh}</span>
-                            </p>
-
-                            <!-- Pills Fasilitas ala pesantren.nu.id -->
-                            <div class="flex items-center gap-1.5 flex-wrap mb-4">
-                                ${facilityPillsHtml}
-                            </div>
-
-                            <!-- Action Bar -->
-                            <div class="mt-auto pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
-                                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-2 bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/90 hover:border-rose-200 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition-colors">
-                                    <span class="material-symbols-outlined text-[14px] text-rose-500">map</span>
-                                    <span>Buka Maps</span>
-                                </a>
-                                <a href="/pesantren/${encodeURIComponent(generatePesantrenSlug(item))}" onclick="event.preventDefault(); bukaModalDetailLembaga('${safeId}')" class="px-2.5 py-2 bg-emerald-50/70 hover:bg-emerald-700 text-emerald-800 hover:text-white border border-emerald-200/80 hover:border-emerald-700 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer no-underline">
-                                    <span class="material-symbols-outlined text-[14px]">visibility</span>
-                                    <span>Detail Profil</span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                targetList.push(cardHTML);
-            }
-        });
-
-        if (currentPublicCategory === 'Semua') {
-            const allCards = [...htmlPesantren, ...htmlMadin, ...htmlTpq];
-            if (gridPesantren) {
-                gridPesantren.innerHTML = allCards.length > 0 ? allCards.join('') : `
-                    <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto my-4">
-                        <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">search_off</span>
-                        <h3 class="text-base font-bold text-slate-800">Tidak Ada Lembaga Cocok</h3>
-                        <p class="text-xs text-slate-500 mt-1">Coba bersihkan filter kecamatan atau ubah kata kunci pencarian.</p>
-                    </div>
-                `;
-            }
+        if (typeof currentPublicCategory !== 'undefined' && currentPublicCategory === 'Madin') {
+            if (gridMadin) gridMadin.innerHTML = (pageItems.length > 0) ? cardsHtml : buildMadinTpqEmptyNotice('Madrasah Diniyah (Madin)');
+        } else if (typeof currentPublicCategory !== 'undefined' && currentPublicCategory === 'TPQ') {
+            if (gridTpq) gridTpq.innerHTML = (pageItems.length > 0) ? cardsHtml : buildMadinTpqEmptyNotice("Taman Pendidikan Al-Qur'an (TPQ)");
         } else {
-            if (gridPesantren) {
-                gridPesantren.innerHTML = htmlPesantren.length > 0 ? htmlPesantren.join('') : `
-                    <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-xl mx-auto my-4">
-                        <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">search_off</span>
-                        <h3 class="text-base font-bold text-slate-800">Tidak Ada Pesantren Cocok</h3>
-                        <p class="text-xs text-slate-500 mt-1">Coba bersihkan filter kecamatan atau ubah kata kunci pencarian.</p>
-                    </div>
-                `;
-            }
+            if (gridPesantren) gridPesantren.innerHTML = cardsHtml;
         }
-        if (gridMadin) {
-            gridMadin.innerHTML = (htmlMadin.length > 2) ? htmlMadin.join('') : buildMadinTpqEmptyNotice('Madrasah Diniyah (Madin)');
-        }
-        if (gridTpq) {
-            gridTpq.innerHTML = (htmlTpq.length > 2) ? htmlTpq.join('') : buildMadinTpqEmptyNotice("Taman Pendidikan Al-Qur'an (TPQ)");
-        }
+
+        renderDirektoriPagination(totalItems, totalPages, currentDirektoriPage, startIndex, endIndex);
     } catch (catchedError) {
         console.error("Sistem mengalami kendala saat me-render data:", catchedError);
     }
@@ -505,7 +627,8 @@ function applyLembagaFilter() {
         return matchFav && matchKeyword && matchKecamatan && matchKategori;
     });
 
-    renderLembagaCards(filtered);
+    currentDirektoriPage = 1;
+    renderLembagaCards(filtered, 1);
     loadPublicMapMarkers(currentPublicCategory, kecamatanValue);
 
     // 🚀 Efek Kamera Peta Leaflet (flyTo zoom 13) saat memilih kecamatan
@@ -635,15 +758,30 @@ function kembaliKeKatalogPesantren() {
     }
     sessionStorage.setItem('activePage', 'pesantren');
 
-    let targetUrl = '/pesantren';
-    if (window.history.state && window.history.state.page === 'direktori' && window.history.state.category === 'Semua') {
-        targetUrl = '/direktori';
+    let targetUrl = '/direktori';
+    let targetCat = 'Semua';
+    if (window.history.state && window.history.state.category) {
+        targetCat = window.history.state.category;
+        if (targetCat === 'Pesantren') targetUrl = '/pesantren';
+        else if (targetCat === 'Madin') targetUrl = '/madin';
+        else if (targetCat === 'TPQ') targetUrl = '/tpq';
+        else targetUrl = '/direktori';
+    } else if (window.location.pathname === '/pesantren') {
+        targetUrl = '/pesantren';
+        targetCat = 'Pesantren';
+    } else if (window.location.pathname === '/madin') {
+        targetUrl = '/madin';
+        targetCat = 'Madin';
+    } else if (window.location.pathname === '/tpq') {
+        targetUrl = '/tpq';
+        targetCat = 'TPQ';
     }
+
     if (window.location.pathname !== targetUrl || window.location.hash || window.location.search) {
-        history.pushState({ page: 'direktori', category: (targetUrl === '/direktori' ? 'Semua' : 'Pesantren') }, '', targetUrl);
+        history.pushState({ page: 'direktori', category: targetCat }, '', targetUrl);
     }
     if (typeof setDirektoriTab === 'function') {
-        setDirektoriTab(targetUrl === '/direktori' ? 'Semua' : 'Pesantren', false);
+        setDirektoriTab(targetCat, false);
     }
 }
 

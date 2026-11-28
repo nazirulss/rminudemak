@@ -367,8 +367,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Jika berada di halaman direktori dan target adalah salah satu sub-kategori lembaga
         if (isDirektoriSection && typeof setDirektoriTab === 'function') {
-            if (typeof kembaliKeKatalogPesantren === 'function') {
-                kembaliKeKatalogPesantren();
+            const detailPage = document.getElementById('page-pesantren-detail');
+            if (detailPage && detailPage.classList.contains('active')) {
+                if (typeof kembaliKeKatalogPesantren === 'function') {
+                    kembaliKeKatalogPesantren();
+                }
             }
             if (targetId === 'direktori') setDirektoriTab('Semua', updateHash);
             else if (targetId === 'pesantren') setDirektoriTab('Pesantren', updateHash);
@@ -742,7 +745,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if(filterKategori) filterKategori.innerHTML = '<option value="">Semua Lembaga</option><option value="Pesantren">Pesantren</option><option value="Madin">Madrasah Diniyah</option><option value="TPQ">TPQ</option>';
         if(btnSearch) btnSearch.className = 'bg-primary text-white px-8 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-90 transition-colors cursor-pointer';
 
-        if(typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData);
+        if (typeof resetDirektoriPagination === 'function') resetDirektoriPagination();
+        if (typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData, 1);
         if(gridPesantren) {
             gridPesantren.classList.remove('hidden');
             void gridPesantren.offsetWidth; 
@@ -777,7 +781,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if(filterKategori) filterKategori.innerHTML = '<option value="">Klasifikasi (Semua)</option><option value="SALAF">SALAF (Kitab Kuning)</option><option value="TAHFIDZ">TAHFIDZ (Al-Qur\'an)</option><option value="KOMBINASI">KOMBINASI (Salaf + Tahfidz)</option><option value="TERINTEGRASI">TERINTEGRASI (Pondok + Formal)</option><option value="MODERN">MODERN (Sistem Modern)</option>';
         if(btnSearch) btnSearch.className = 'bg-primary text-white px-8 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-90 transition-colors cursor-pointer';
 
-        if(typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData);
+        if (typeof resetDirektoriPagination === 'function') resetDirektoriPagination();
+        if (typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData, 1);
         if(gridPesantren) {
             gridPesantren.classList.remove('hidden');
             void gridPesantren.offsetWidth; 
@@ -811,6 +816,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if(filterKategori) filterKategori.innerHTML = '<option value="">Jenjang (Semua)</option><option value="Ula">Ula</option><option value="Wustho">Wustho</option><option value="Ulya">Ulya</option>';
         if(btnSearch) btnSearch.className = 'bg-secondary text-white px-8 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-90 transition-colors cursor-pointer';
 
+        if (typeof resetDirektoriPagination === 'function') resetDirektoriPagination();
+        if (typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData, 1);
         if(gridMadin) {
             gridMadin.classList.remove('hidden');
             void gridMadin.offsetWidth; 
@@ -844,6 +851,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if(filterKategori) filterKategori.innerHTML = '<option value="">Metode (Semua)</option><option value="Yanbu\'a">Yanbu\'a</option><option value="Qira\'ati">Qira\'ati</option><option value="Iqro\'">Iqro\'</option><option value="Ummi">Ummi</option>';
         if(btnSearch) btnSearch.className = 'bg-tertiary text-white px-8 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-90 transition-colors cursor-pointer';
 
+        if (typeof resetDirektoriPagination === 'function') resetDirektoriPagination();
+        if (typeof renderLembagaCards === 'function') renderLembagaCards(allLembagaData, 1);
         if(gridTpq) {
             gridTpq.classList.remove('hidden');
             void gridTpq.offsetWidth; 

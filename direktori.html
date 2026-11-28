@@ -112,7 +112,7 @@
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
     <!-- Compiled Production CSS (Sub-30ms load, Zero CDN blocking) -->
-    <link rel="stylesheet" href="/assets/css/styles.min.css?v=20261128_1000" />
+    <link rel="stylesheet" href="/assets/css/styles.min.css?v=20261128_1955" />
 
     <link
         href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap"
@@ -706,6 +706,9 @@
                     </div>
                 </div>
 
+                <!-- Anchor untuk Smooth Scroll saat Berpindah Halaman Pagination -->
+                <div id="katalog-lembaga-anchor" class="scroll-mt-28"></div>
+
                 <div id="grid-pesantren"
                     class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn"></div>
 
@@ -713,15 +716,17 @@
 
                 <div id="grid-tpq" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
 
-                <div class="mt-12 flex justify-center">
-
-                    <button
-                        class="bg-surface-container-low text-primary border border-outline-variant font-bold text-sm px-8 py-3 rounded-xl hover:bg-slate-200 transition-all flex items-center gap-2">
-
-                        Muat Lebih Banyak Lembaga <span class="material-symbols-outlined text-[18px]">expand_more</span>
-
-                    </button>
-
+                <!-- Kontrol Pagination Responsif (12 Lembaga per Halaman demi Simetri Grid 4-Kolom) -->
+                <div id="direktori-pagination-container"
+                    class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200/80 pt-6">
+                    <div id="pagination-info" class="text-xs font-medium text-slate-500 text-center sm:text-left">
+                        Menampilkan <span id="pagination-start" class="font-extrabold text-slate-800">1</span>–<span
+                            id="pagination-end" class="font-extrabold text-slate-800">12</span> dari <span
+                            id="pagination-total" class="font-extrabold text-emerald-800">293</span> lembaga
+                    </div>
+                    <div id="pagination-controls" class="flex items-center gap-1.5 flex-wrap justify-center">
+                        <!-- Tombol halaman dinamis di-render oleh pesantren-direktori.js -->
+                    </div>
                 </div>
 
             </section>
@@ -841,10 +846,10 @@
 
     </footer>
 
-    <script defer src="/assets/js/core-utils.js?v=20261128_1000"></script>
-    <script defer src="/assets/js/gis-map.js?v=20261128_1000"></script>
-    <script defer src="/assets/js/pesantren-direktori.js?v=20261128_1000"></script>
-    <script defer src="/app.js?v=20261128_1000"></script>
+    <script defer src="/assets/js/core-utils.js?v=20261128_1955"></script>
+    <script defer src="/assets/js/gis-map.js?v=20261128_1955"></script>
+    <script defer src="/assets/js/pesantren-direktori.js?v=20261128_1955"></script>
+    <script defer src="/app.js?v=20261128_1955"></script>
     <div id="modal-public-detail"
         class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto animate-slideFadeIn">
 
