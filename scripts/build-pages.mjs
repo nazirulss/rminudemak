@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ASSET_VER = '20261128_1955';
+const ASSET_VER = '20261128_2050';
 
 const headAssets = fs.readFileSync('src/partials/head-assets.html', 'utf8').replaceAll('{{ASSET_VER}}', ASSET_VER);
 const navbar = fs.readFileSync('src/partials/navbar.html', 'utf8');
@@ -13,10 +13,10 @@ const PAGES_CONFIG = [
     outFile: 'index.html',
     srcFile: 'src/pages/beranda.html',
     urlPath: '/',
-    title: 'RMI NU Demak — Portal Resmi PC RMINU Kabupaten Demak',
-    description: 'Menyatukan langkah, mengawal tradisi salaf, dan membangun kemandirian ekosistem Pondok Pesantren se-Kabupaten Demak.',
-    ogTitle: 'RMI NU Demak — Portal Resmi PC RMINU Kabupaten Demak',
-    ogDescription: 'Portal Resmi Satu Data & Sistem Informasi Geospasial Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak.',
+    title: 'RMINU Demak — PC RMI NU Kabupaten Demak | Portal Resmi Pesantren',
+    description: 'Portal resmi RMINU Demak (PC RMI NU Kabupaten Demak). Pangkalan Satu Data & Peta Geospasial Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak.',
+    ogTitle: 'RMINU Demak — PC RMI NU Kabupaten Demak | Portal Resmi Pesantren',
+    ogDescription: 'Portal resmi RMINU Demak (PC RMI NU Kabupaten Demak). Pangkalan Satu Data & Peta Geospasial Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak.',
     preloadHero: true,
     useLeaflet: true,
     scripts: ['core-utils.js', 'gis-map.js', 'berita.js']
@@ -25,10 +25,10 @@ const PAGES_CONFIG = [
     outFile: 'profil.html',
     srcFile: 'src/pages/profil.html',
     urlPath: '/profil',
-    title: 'Profil & Organogram PC RMI NU Kabupaten Demak',
-    description: 'Mengenal sejarah, khidmat, susunan pengurus harian, dan struktur organisasi PC RMI NU Kabupaten Demak masa khidmat 2023–2028.',
-    ogTitle: 'Profil & Organogram PC RMI NU Kabupaten Demak',
-    ogDescription: 'Struktur kepengurusan dan komitmen pengembangan ekosistem pesantren PC RMI NU Kabupaten Demak.',
+    title: 'Profil & Organogram — RMINU Demak | PC RMI NU Kabupaten Demak',
+    description: 'Profil resmi, sejarah khidmat, susunan pengurus harian, dan struktur organogram PC RMI NU Kabupaten Demak (RMINU Demak) masa khidmat 2023–2028.',
+    ogTitle: 'Profil & Organogram — RMINU Demak | PC RMI NU Kabupaten Demak',
+    ogDescription: 'Profil resmi, sejarah khidmat, susunan pengurus harian, dan struktur kepengurusan PC RMI NU Kabupaten Demak (RMINU Demak).',
     preloadHero: false,
     useLeaflet: false,
     scripts: ['core-utils.js', 'profil-organogram.js']
@@ -37,10 +37,10 @@ const PAGES_CONFIG = [
     outFile: 'direktori.html',
     srcFile: 'src/pages/direktori.html',
     urlPath: '/direktori',
-    title: 'Direktori Lembaga Keagamaan Demak — RMI NU Demak',
-    description: 'Pangkalan Satu Data dan Peta Geospasial Agregat Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak.',
-    ogTitle: 'Direktori Lembaga Keagamaan Demak — RMI NU Demak',
-    ogDescription: 'Cari profil pondok pesantren, Madin, dan TPQ di 14 kecamatan Kabupaten Demak secara interaktif.',
+    title: 'Direktori & Peta Lembaga — RMINU Demak | PC RMI NU Kabupaten Demak',
+    description: 'Pangkalan Satu Data dan Peta Geospasial Agregat Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak terverifikasi RMINU Demak.',
+    ogTitle: 'Direktori & Peta Lembaga — RMINU Demak | PC RMI NU Kabupaten Demak',
+    ogDescription: 'Pangkalan Satu Data dan Peta Geospasial Agregat Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak terverifikasi RMINU Demak.',
     preloadHero: false,
     useLeaflet: true,
     h1Title: 'Direktori &amp; Peta Lembaga',
@@ -52,10 +52,10 @@ const PAGES_CONFIG = [
     outFile: 'pesantren.html',
     srcFile: 'src/pages/direktori.html',
     urlPath: '/pesantren',
-    title: 'Direktori & Peta GIS Pondok Pesantren Demak — RMI NU Demak',
-    description: 'Pangkalan Satu Data dan Peta Geospasial Pondok Pesantren se-Kabupaten Demak tervalidasi PC RMI NU Demak.',
-    ogTitle: 'Direktori & Peta GIS Pondok Pesantren Demak',
-    ogDescription: 'Cari data lengkap profil 293+ pondok pesantren salaf, tahfidz, dan terintegrasi di Kabupaten Demak.',
+    title: 'Direktori & Peta GIS Pesantren — RMINU Demak | PC RMI NU Demak',
+    description: 'Pangkalan Satu Data dan Peta GIS 293+ Pondok Pesantren se-Kabupaten Demak tervalidasi PC RMI NU Demak (RMINU Demak). Cari pesantren salaf, tahfidz, dan terintegrasi.',
+    ogTitle: 'Direktori & Peta GIS Pesantren — RMINU Demak | PC RMI NU Demak',
+    ogDescription: 'Cari pangkalan data profil 293+ pondok pesantren salaf, tahfidz, dan terintegrasi di Kabupaten Demak bersama RMINU Demak.',
     preloadHero: false,
     useLeaflet: true,
     h1Title: 'Direktori &amp; Peta Pondok Pesantren Kabupaten Demak',
@@ -67,10 +67,10 @@ const PAGES_CONFIG = [
     outFile: 'madin.html',
     srcFile: 'src/pages/direktori.html',
     urlPath: '/madin',
-    title: 'Direktori Madrasah Diniyah Demak — RMI NU Demak',
-    description: 'Pangkalan Data dan Pemetaan Madrasah Diniyah (Madin) se-Kabupaten Demak tervalidasi PC RMI NU Demak.',
-    ogTitle: 'Direktori Madrasah Diniyah (Madin) Kabupaten Demak',
-    ogDescription: 'Katalog pangkalan data Madrasah Diniyah di 14 kecamatan se-Kabupaten Demak.',
+    title: 'Direktori Madrasah Diniyah (Madin) — RMINU Demak | PC RMI NU',
+    description: 'Pangkalan Data dan Pemetaan Madrasah Diniyah (Madin) di 14 kecamatan se-Kabupaten Demak tervalidasi PC RMI NU Demak (RMINU Demak).',
+    ogTitle: 'Direktori Madrasah Diniyah (Madin) — RMINU Demak | PC RMI NU',
+    ogDescription: 'Katalog pangkalan data Madrasah Diniyah di 14 kecamatan se-Kabupaten Demak tervalidasi PC RMI NU Demak (RMINU Demak).',
     preloadHero: false,
     useLeaflet: true,
     h1Title: 'Direktori &amp; Peta Madrasah Diniyah Kabupaten Demak',
@@ -82,10 +82,10 @@ const PAGES_CONFIG = [
     outFile: 'tpq.html',
     srcFile: 'src/pages/direktori.html',
     urlPath: '/tpq',
-    title: 'Direktori Taman Pendidikan Al-Qur\'an (TPQ) Demak — RMI NU Demak',
-    description: 'Pangkalan Data dan Pemetaan Taman Pendidikan Al-Qur\'an (TPQ) se-Kabupaten Demak tervalidasi PC RMI NU Demak.',
-    ogTitle: 'Direktori TPQ Kabupaten Demak — RMI NU Demak',
-    ogDescription: 'Katalog pangkalan data Taman Pendidikan Al-Qur\'an (TPQ) di 14 kecamatan se-Kabupaten Demak.',
+    title: 'Direktori TPQ (Pendidikan Al-Qur\'an) — RMINU Demak | PC RMI NU',
+    description: 'Pangkalan Data dan Pemetaan Taman Pendidikan Al-Qur\'an (TPQ) se-Kabupaten Demak tervalidasi PC RMI NU Demak (RMINU Demak).',
+    ogTitle: 'Direktori TPQ (Pendidikan Al-Qur\'an) — RMINU Demak | PC RMI NU',
+    ogDescription: 'Katalog pangkalan data Taman Pendidikan Al-Qur\'an (TPQ) di 14 kecamatan se-Kabupaten Demak tervalidasi PC RMI NU Demak (RMINU Demak).',
     preloadHero: false,
     useLeaflet: true,
     h1Title: 'Direktori &amp; Peta Taman Pendidikan Al-Qur\'an (TPQ) Demak',
@@ -97,10 +97,10 @@ const PAGES_CONFIG = [
     outFile: 'layanan.html',
     srcFile: 'src/pages/layanan.html',
     urlPath: '/layanan',
-    title: 'Pusat Layanan & Program PC RMI NU Kabupaten Demak',
-    description: 'Katalog layanan pendampingan pesantren, pendaftaran data mandiri, standar pesantren ramah anak, dan program kerja PC RMI NU Demak.',
-    ogTitle: 'Pusat Layanan & Program PC RMI NU Demak',
-    ogDescription: 'Layanan resmi pendampingan kelembagaan pesantren, Madin, dan TPQ di Kabupaten Demak.',
+    title: 'Pusat Layanan & Program — RMINU Demak | PC RMI NU Demak',
+    description: 'Katalog layanan pendampingan pesantren, advokasi, standarisasi pesantren ramah anak, dan fasilitasi izin operasional Kemenag dari RMINU Demak.',
+    ogTitle: 'Pusat Layanan & Program — RMINU Demak | PC RMI NU Demak',
+    ogDescription: 'Layanan resmi pendampingan kelembagaan pesantren, Madin, dan TPQ di Kabupaten Demak bersama RMINU Demak.',
     preloadHero: false,
     useLeaflet: false,
     scripts: ['core-utils.js']
@@ -109,10 +109,10 @@ const PAGES_CONFIG = [
     outFile: 'panduan.html',
     srcFile: 'src/pages/panduan.html',
     urlPath: '/panduan',
-    title: 'Panduan Portal Data & 7 Peran — PC RMI NU Demak',
-    description: 'Petunjuk resmi pendaftaran akun, tata cara login Email OTP tanpa kata sandi, serta matriks hak akses 7 peran pengelola pesantren Demak.',
-    ogTitle: 'Panduan Portal Satu Data RMI NU Demak',
-    ogDescription: 'Panduan lengkap operator pondok, MWC kecamatan, dan pengurus cabang dalam mengelola data pesantren.',
+    title: 'Panduan Portal Satu Data — RMINU Demak | PC RMI NU Demak',
+    description: 'Petunjuk resmi pendaftaran akun operator pesantren, login Email OTP tanpa password, serta panduan hak akses 7 peran ekosistem RMINU Demak.',
+    ogTitle: 'Panduan Portal Satu Data — RMINU Demak | PC RMI NU Demak',
+    ogDescription: 'Panduan resmi registrasi akun dan tata kelola Satu Data Pesantren PC RMI NU Kabupaten Demak.',
     preloadHero: false,
     useLeaflet: false,
     scripts: ['core-utils.js', 'panduan-sambang.js']
@@ -121,10 +121,10 @@ const PAGES_CONFIG = [
     outFile: 'sambang.html',
     srcFile: 'src/pages/sambang.html',
     urlPath: '/sambang',
-    title: 'Sambang Pesantren PW RMI NU Jateng — PC RMI NU Demak',
-    description: 'Agenda resmi Sambang Pesantren PW RMI NU Jawa Tengah bersama PC RMI NU Kabupaten Demak: halaqah, konsolidasi, dan pendaftaran delegasi.',
-    ogTitle: 'Agenda Sambang Pesantren — PC RMI NU Demak',
-    ogDescription: 'Informasi lengkap agenda Sambang Pesantren, halaqah, dan registrasi kehadiran delegasi pesantren.',
+    title: 'Sambang Pesantren PW-PC — RMINU Demak | PC RMI NU Demak',
+    description: 'Agenda resmi Sambang Pesantren PW RMI NU Jawa Tengah bersama PC RMI NU Kabupaten Demak di PP. Futuhiyyah Mranggen: halaqah, konsolidasi, & registrasi.',
+    ogTitle: 'Sambang Pesantren PW-PC — RMINU Demak | PC RMI NU Demak',
+    ogDescription: 'Informasi lengkap agenda Sambang Pesantren PW RMI NU Jateng & PC RMI NU Demak di PP. Futuhiyyah Mranggen.',
     preloadHero: false,
     useLeaflet: false,
     scripts: ['core-utils.js', 'panduan-sambang.js']
@@ -133,10 +133,10 @@ const PAGES_CONFIG = [
     outFile: 'berita.html',
     srcFile: 'src/pages/berita.html',
     urlPath: '/berita',
-    title: 'Warta Pesantren & Berita Resmi — PC RMI NU Kabupaten Demak',
-    description: 'Kumpulan berita terbaru, liputan kegiatan pesantren, kebijakan keagamaan, dan khazanah santri dari PC RMI NU Kabupaten Demak.',
-    ogTitle: 'Warta Pesantren — PC RMI NU Kabupaten Demak',
-    ogDescription: 'Portal berita resmi dan khazanah intelektual pesantren Kabupaten Demak.',
+    title: 'Warta & Kabar Berita — RMINU Demak | PC RMI NU Kabupaten Demak',
+    description: 'Kumpulan warta berita terbaru, liputan kegiatan pesantren, informasi keagamaan, dan khazanah santri dari PC RMI NU Kabupaten Demak (RMINU Demak).',
+    ogTitle: 'Warta & Kabar Berita — RMINU Demak | PC RMI NU Kabupaten Demak',
+    ogDescription: 'Portal warta berita resmi dan khazanah intelektual pesantren PC RMI NU Kabupaten Demak (RMINU Demak).',
     preloadHero: false,
     useLeaflet: false,
     scripts: ['core-utils.js', 'berita.js']
@@ -392,14 +392,20 @@ function buildJsonLd(cfg) {
     {
       '@type': 'Organization',
       '@id': 'https://rminudemak.org/#organization',
-      name: 'RMI PCNU Kabupaten Demak',
-      alternateName: "PC Rabithah Ma'ahid Islamiyah Nahdlatul Ulama Kabupaten Demak",
+      name: 'RMINU Demak',
+      alternateName: [
+        'RMI PCNU Demak',
+        'PC RMI NU Demak',
+        'PC RMI NU Kabupaten Demak',
+        'RMI NU Demak',
+        "PC Rabithah Ma'ahid Islamiyah Nahdlatul Ulama Kabupaten Demak"
+      ],
       url: 'https://rminudemak.org/',
       logo: {
         '@type': 'ImageObject',
         url: 'https://rminudemak.org/assets/img/logo_rmi.png'
       },
-      description: 'Portal Resmi Satu Data & Sistem Informasi Geospasial Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak.',
+      description: 'Portal Resmi Satu Data & Sistem Informasi Geospasial Pondok Pesantren, Madrasah Diniyah, dan TPQ se-Kabupaten Demak di bawah naungan PC RMI NU Kabupaten Demak.',
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Kabupaten Demak',
@@ -412,7 +418,8 @@ function buildJsonLd(cfg) {
       '@type': 'WebSite',
       '@id': 'https://rminudemak.org/#website',
       url: 'https://rminudemak.org/',
-      name: 'RMI NU Demak — Portal Resmi PC RMINU Kabupaten Demak',
+      name: 'RMINU Demak — PC RMI NU Kabupaten Demak',
+      alternateName: ['RMI PCNU Demak', 'RMI NU Demak', 'PC RMI NU Demak'],
       inLanguage: 'id-ID',
       publisher: { '@id': 'https://rminudemak.org/#organization' }
     },
@@ -612,7 +619,7 @@ for (const cfg of PAGES_CONFIG) {
     <meta name="theme-color" content="#005c55" />
 ${preloadBlock}    <meta property="og:type" content="website" />
     <meta property="og:url" content="${canonicalUrl}" />
-    <meta property="og:site_name" content="RMI PCNU Kabupaten Demak" />
+    <meta property="og:site_name" content="RMINU Demak — PC RMI NU Kabupaten Demak" />
     <meta property="og:title" content="${cfg.ogTitle}" />
     <meta property="og:description" content="${cfg.ogDescription}" />
     <meta property="og:image" content="https://rminudemak.org/assets/img/og_beranda_overview.jpg" />

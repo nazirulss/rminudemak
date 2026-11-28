@@ -577,7 +577,7 @@ function renderBeritaDetailPage(idOrSlug) {
     }
 
     const safeJudul = escapeHTML(item.judul);
-    document.title = `${item.judul} — RMI PCNU Kabupaten Demak`;
+    document.title = `${item.judul} — RMINU Demak | PC RMI NU Demak`;
     const safeRingkasan = escapeHTML(item.ringkasan);
     const safeMedia = escapeHTML(item.sumber_media || 'Media Online');
     const formattedDate = formatTanggalIndonesia(item.published_at);
@@ -863,7 +863,7 @@ function renderBeritaDetailPage(idOrSlug) {
 }
 
 function closeBeritaDetailModal() {
-    document.title = 'Warta Pesantren & Berita Resmi — PC RMI NU Kabupaten Demak';
+    document.title = 'Warta & Kabar Berita — RMINU Demak | PC RMI NU Kabupaten Demak';
     if (window.location.pathname !== '/berita') {
         history.pushState({ page: 'berita' }, '', '/berita');
     } else if (window.location.hash || window.location.search) {

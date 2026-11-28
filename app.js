@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (updateUrl && window.location.pathname !== '/direktori') {
             history.pushState({ page: 'direktori', category: 'Semua' }, '', '/direktori');
         }
-        document.title = 'Direktori Lembaga Keagamaan Demak — RMI NU Demak';
+        document.title = 'Direktori & Peta Lembaga — RMINU Demak | PC RMI NU Kabupaten Demak';
     }
 
     function activateTabPesantren(updateUrl = true) {
@@ -792,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (updateUrl && window.location.pathname !== '/pesantren') {
             history.pushState({ page: 'direktori', category: 'Pesantren' }, '', '/pesantren');
         }
-        document.title = 'Direktori & Peta GIS Pondok Pesantren Demak — RMI NU Demak';
+        document.title = 'Direktori & Peta GIS Pesantren — RMINU Demak | PC RMI NU Demak';
     }
 
     function activateTabMadin(updateUrl = true) {
@@ -827,7 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (updateUrl && window.location.pathname !== '/madin') {
             history.pushState({ page: 'direktori', category: 'Madin' }, '', '/madin');
         }
-        document.title = 'Direktori Madrasah Diniyah (Madin) Demak — RMI NU Demak';
+        document.title = 'Direktori Madrasah Diniyah (Madin) — RMINU Demak | PC RMI NU';
     }
 
     function activateTabTpq(updateUrl = true) {
@@ -862,7 +862,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (updateUrl && window.location.pathname !== '/tpq') {
             history.pushState({ page: 'direktori', category: 'TPQ' }, '', '/tpq');
         }
-        document.title = 'Direktori TPQ (Taman Pendidikan Al-Qur\'an) Demak — RMI NU Demak';
+        document.title = 'Direktori TPQ (Pendidikan Al-Qur\'an) — RMINU Demak | PC RMI NU';
     }
 
     function setDirektoriTab(category, updateUrl = true) {

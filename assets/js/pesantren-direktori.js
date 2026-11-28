@@ -875,7 +875,7 @@ async function renderPesantrenDetailPage(pesantrenId, updateHash = true) {
             history.replaceState({ page: 'pesantren-detail', slug: slug, id: item.id }, '', targetUrl);
         }
     }
-    document.title = `${safeNama}${item.kecamatan ? ` (${item.kecamatan})` : ''} — Direktori Pesantren RMI NU Demak`;
+    document.title = `${safeNama}${item.kecamatan ? ` (${item.kecamatan})` : ''} — RMINU Demak | PC RMI NU`;
 
     // Aktifkan view
     const pages = document.querySelectorAll('.page-section');
