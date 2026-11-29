@@ -10578,24 +10578,17 @@ async function terapkanCropGambar() {
 
             document.getElementById('cms-berita-cover').value = compressed.dataUrl;
 
-            // Unggah otomatis hasil crop ke Google Drive
+            // Unggah otomatis hasil crop ke Google Drive (Terotentikasi RBAC)
             showToast('info', 'Mengunggah hasil crop cover ke Google Drive...');
-            const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
-            const res = await fetch(gasUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    action: 'UPLOAD_ASSET',
-                    files: [{
-                        name: ('cover_' + Date.now() + (compressed.mimeType.includes('webp') ? '.webp' : '.jpg')),
-                        key: 'cover_berita_' + Date.now(),
-                        base64: compressed.base64,
-                        mimeType: compressed.mimeType
-                    }]
-                })
+            const json = await callAppsScript('UPLOAD_ASSET', {
+                files: [{
+                    name: ('cover_' + Date.now() + (compressed.mimeType.includes('webp') ? '.webp' : '.jpg')),
+                    key: 'cover_berita_' + Date.now(),
+                    base64: compressed.base64,
+                    mimeType: compressed.mimeType
+                }]
             });
 
-            const json = await res.json();
             let coverUrl = '';
             if (json && json.success && json.assets) {
                 const first = Object.values(json.assets)[0];
@@ -11025,24 +11018,16 @@ async function submitSisipkanFotoTengah() {
         btnText.textContent = 'Mengunggah ke Drive...';
 
         try {
-            const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
-            
-            // Coba UPLOAD_ASSET (Live Terverifikasi di Google Apps Script Cloud)
-            const res = await fetch(gasUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    action: 'UPLOAD_ASSET',
-                    files: [{
-                        name: _fotoTengahUploadPayload.filename || ('berita_' + Date.now() + '.jpg'),
-                        key: 'foto_berita_' + Date.now(),
-                        base64: _fotoTengahUploadPayload.base64,
-                        mimeType: _fotoTengahUploadPayload.mimeType || 'image/jpeg'
-                    }]
-                })
+            // Coba UPLOAD_ASSET (Live Terverifikasi & Terotentikasi di Google Apps Script Cloud)
+            const json = await callAppsScript('UPLOAD_ASSET', {
+                files: [{
+                    name: _fotoTengahUploadPayload.filename || ('berita_' + Date.now() + '.jpg'),
+                    key: 'foto_berita_' + Date.now(),
+                    base64: _fotoTengahUploadPayload.base64,
+                    mimeType: _fotoTengahUploadPayload.mimeType || 'image/jpeg'
+                }]
             });
 
-            const json = await res.json();
             if (json && json.success) {
                 if (json.assets) {
                     const firstAsset = Object.values(json.assets)[0];
@@ -11152,97 +11137,84 @@ async function simpanArtikelBerita() {
 
     const defaultCover = 'https://lh3.googleusercontent.com/d/1hhcOX6cN4G89hP0d0Ap3_YNf4-uN1Xzl';
 
-    // Jika cover masih berupa base64 data:image, unggah ke Google Drive terlebih dahulu
-    if (cover && cover.startsWith('data:image/')) {
-        showToast('info', 'Mengunggah foto cover ke Google Drive...');
-        try {
-            const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
-            const base64Data = cover.split(',')[1];
-            const mime = cover.split(';')[0].split(':')[1] || 'image/webp';
-            const upRes = await fetch(gasUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    action: 'UPLOAD_ASSET',
+    // Tombol simpan feedback visual loading UI
+    const btnSimpan = document.querySelector('button[onclick="simpanArtikelBerita()"]');
+    const originalBtnText = btnSimpan ? btnSimpan.innerHTML : '';
+    if (btnSimpan) {
+        btnSimpan.disabled = true;
+        btnSimpan.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span> Menyimpan ke Database...';
+    }
+
+    try {
+        // 1. Jika cover masih berupa base64 data:image, unggah ke Google Drive terlebih dahulu via callAppsScript (Terotentikasi)
+        if (cover && cover.startsWith('data:image/')) {
+            showToast('info', 'Mengunggah foto cover ke Google Drive...');
+            try {
+                const base64Data = cover.split(',')[1];
+                const mime = cover.split(';')[0].split(':')[1] || 'image/webp';
+                const upJson = await callAppsScript('UPLOAD_ASSET', {
                     files: [{
                         name: ('cover_' + Date.now() + (mime.includes('webp') ? '.webp' : '.jpg')),
                         key: 'cover_' + Date.now(),
                         base64: base64Data,
                         mimeType: mime
                     }]
-                })
-            });
-            const upJson = await upRes.json();
-            if (upJson && upJson.success && upJson.assets) {
-                const first = Object.values(upJson.assets)[0];
-                cover = first.url || ('https://lh3.googleusercontent.com/d/' + first.id);
-                document.getElementById('cms-berita-cover').value = cover;
+                });
+                if (upJson && upJson.success && upJson.assets) {
+                    const first = Object.values(upJson.assets)[0];
+                    cover = first.url || ('https://lh3.googleusercontent.com/d/' + first.id);
+                    document.getElementById('cms-berita-cover').value = cover;
+                } else if (upJson && (upJson.directUrl || upJson.fileId)) {
+                    cover = upJson.directUrl || ('https://lh3.googleusercontent.com/d/' + upJson.fileId);
+                    document.getElementById('cms-berita-cover').value = cover;
+                }
+            } catch (e) {
+                console.warn('Gagal upload cover sebelum simpan:', e);
             }
-        } catch (e) {
-            console.warn('Gagal upload cover sebelum simpan:', e);
         }
-    }
 
-    const finalCover = (cover && !cover.startsWith('data:')) ? cover : defaultCover;
-    const finalDate = tanggal || new Date().toISOString().split('T')[0];
-    const finalId = id || ('BRT-' + new Date().getFullYear() + '-' + String(Date.now()).slice(-4));
-    
-    // Auto Generate Slug atau ambil dari input
-    const slugInput = document.getElementById('cms-berita-slug');
-    const finalSlug = (slugInput && slugInput.value.trim()) 
-        ? slugInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-        : judul.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        const finalCover = (cover && !cover.startsWith('data:')) ? cover : defaultCover;
+        const finalDate = tanggal || new Date().toISOString().split('T')[0];
+        const finalId = id || ('BRT-' + new Date().getFullYear() + '-' + String(Date.now()).slice(-4));
+        
+        // Auto Generate Slug atau ambil dari input
+        const slugInput = document.getElementById('cms-berita-slug');
+        const finalSlug = (slugInput && slugInput.value.trim()) 
+            ? slugInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+            : judul.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-    if (isFeatured) {
-        cmsBeritaData.forEach(b => {
-            b.isFeatured = false;
-            b.is_featured = false;
-        });
-    }
-
-    // Pertahankan views_count jika sedang mengedit artikel yang sudah ada
-    const existingBerita = id ? cmsBeritaData.find(b => String(b.id) === String(id)) : null;
-    const currentViews = existingBerita ? (Number(existingBerita.views_count) || 0) : 0;
-
-    const beritaItem = {
-        id: finalId,
-        judul: judul,
-        slug: finalSlug,
-        kategori: kategori,
-        keywords: keywords,
-        penulis: penulis,
-        tanggal: finalDate,
-        published_at: finalDate,
-        cover: finalCover,
-        cover_image_url: finalCover,
-        ringkasan: ringkasan,
-        isi: isi,
-        isi_lengkap: isi,
-        isFeatured: isFeatured,
-        is_featured: isFeatured,
-        status: isFeatured ? 'Sorotan Utama' : 'Terbit',
-        views_count: currentViews
-    };
-
-    if (id) {
-        const idx = cmsBeritaData.findIndex(b => String(b.id) === String(id));
-        if (idx !== -1) {
-            cmsBeritaData[idx] = { ...cmsBeritaData[idx], ...beritaItem };
-            showToast('info', 'Memperbarui artikel dan menyinkronkan ke database...');
+        if (isFeatured) {
+            cmsBeritaData.forEach(b => {
+                b.isFeatured = false;
+                b.is_featured = false;
+            });
         }
-    } else {
-        cmsBeritaData.unshift(beritaItem);
-        showToast('info', 'Menyimpan artikel baru ke database Google Spreadsheet...');
-    }
 
-    renderCmsBeritaTable();
-    tutupInlineEditorBerita();
+        // Pertahankan views_count jika sedang mengedit artikel yang sudah ada
+        const existingBerita = id ? cmsBeritaData.find(b => String(b.id) === String(id)) : null;
+        const currentViews = existingBerita ? (Number(existingBerita.views_count) || 0) : 0;
 
-    // Kirim Penyimpanan Permanen ke Google Apps Script Backend (Flat Payload agar terbaca oleh Database)
-    try {
-        const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
+        const beritaItem = {
+            id: finalId,
+            judul: judul,
+            slug: finalSlug,
+            kategori: kategori,
+            keywords: keywords,
+            penulis: penulis,
+            tanggal: finalDate,
+            published_at: finalDate,
+            cover: finalCover,
+            cover_image_url: finalCover,
+            ringkasan: ringkasan,
+            isi: isi,
+            isi_lengkap: isi,
+            isFeatured: isFeatured,
+            is_featured: isFeatured,
+            status: isFeatured ? 'Sorotan Utama' : 'Terbit',
+            views_count: currentViews
+        };
+
         const payloadData = {
-            action: 'SAVE_BERITA',
             id: finalId,
             judul: judul,
             slug: finalSlug,
@@ -11262,69 +11234,54 @@ async function simpanArtikelBerita() {
             berita: beritaItem
         };
 
-        const res = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payloadData)
-        });
+        // Kirim Penyimpanan Permanen ke Google Apps Script Backend via callAppsScript (Terotentikasi Token RBAC)
+        showToast('info', 'Menyimpan artikel ke database Google Spreadsheet...');
+        const json = await callAppsScript('SAVE_BERITA', payloadData);
 
-        const json = await res.json();
         if (json && json.success) {
+            if (id) {
+                const idx = cmsBeritaData.findIndex(b => String(b.id) === String(id));
+                if (idx !== -1) {
+                    cmsBeritaData[idx] = { ...cmsBeritaData[idx], ...beritaItem };
+                }
+            } else {
+                cmsBeritaData.unshift(beritaItem);
+            }
+
+            renderCmsBeritaTable();
+            tutupInlineEditorBerita();
             showToast('success', 'Berita "' + judul + '" berhasil tersimpan permanen di database!');
         } else {
-            // Fallback sync batch jika single save mengembalikan peringatan
-            fetch(gasUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'SYNC_WEB_CMS', sheetName: 'web_berita', data: cmsBeritaData })
-            });
-            showToast('success', 'Berita berhasil disinkronkan ke database!');
+            // Jika ditolak server (misal 401/403/error), jangan tutup editor agar naskah tidak hilang!
+            throw new Error((json && (json.message || json.error)) || 'Server Google Spreadsheet menolak penyimpanan berita.');
         }
     } catch(err) {
-        // Fallback robust no-cors jika CORS diblokir browser
-        try {
-            const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
-            fetch(gasUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'SYNC_WEB_CMS', sheetName: 'web_berita', data: cmsBeritaData })
-            });
-            showToast('success', 'Berita berhasil disinkronkan ke Google Spreadsheet!');
-        } catch(e) {}
+        showToast('error', 'Gagal menyimpan berita: ' + err.message);
+        console.error('Error simpanArtikelBerita:', err);
+    } finally {
+        if (btnSimpan) {
+            btnSimpan.disabled = false;
+            btnSimpan.innerHTML = originalBtnText;
+        }
     }
 }
 
 async function hapusCmsBerita(id) {
     if (!confirm('Apakah Anda yakin ingin menghapus artikel warta ini dari database?')) return;
     const backupData = [...cmsBeritaData];
-    cmsBeritaData = cmsBeritaData.filter(b => String(b.id) !== String(id));
-    renderCmsBeritaTable();
     showToast('info', 'Menghapus berita dari database...');
 
     try {
-        const gasUrl = (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec');
-        const res = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'DELETE_BERITA', id: id })
-        });
-        const json = await res.json().catch(() => null);
+        const json = await callAppsScript('DELETE_BERITA', { id: id });
         if (json && json.success) {
+            cmsBeritaData = cmsBeritaData.filter(b => String(b.id) !== String(id));
+            renderCmsBeritaTable();
             showToast('success', 'Artikel berita berhasil dihapus dari database!');
         } else {
-            // Fallback sync batch jika delete endpoint spesifik mengembalikan peringatan
-            await fetch(gasUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'SYNC_WEB_CMS', sheetName: 'web_berita', data: cmsBeritaData })
-            });
-            showToast('success', 'Database berhasil disinkronkan!');
+            throw new Error((json && (json.message || json.error)) || 'Gagal menghapus dari database server.');
         }
     } catch(e) {
         showToast('error', 'Gagal menghapus berita: ' + (e.message || 'Koneksi terganggu'));
-        // Rollback jika gagal
         cmsBeritaData = backupData;
         renderCmsBeritaTable();
     }
@@ -11642,16 +11599,12 @@ async function handleSavePengurus(event) {
     renderCmsPengurusTable();
     tutupModalPengurus();
 
-    // Background sync ke Apps Script
-    try {
-        const gasUrl = 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec';
-        fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).catch(err => console.log('Sync pengurus background error:', err));
-    } catch(e) {}
+    // Background sync ke Apps Script (Terotentikasi RBAC)
+    callAppsScript('SAVE_PENGURUS_RECORD', payload)
+        .then(res => {
+            if (res && res.success) console.log('Pengurus synced to sheet');
+        })
+        .catch(err => console.warn('Sync pengurus background error:', err));
 }
 
 async function hapusPengurus(id) {
@@ -11663,16 +11616,12 @@ async function hapusPengurus(id) {
     renderCmsPengurusTable();
     showToast('info', `Pengurus ${p.nama_lengkap} telah dihapus.`);
 
-    // Background sync ke Apps Script
-    try {
-        const gasUrl = 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec';
-        fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'DELETE_PENGURUS_RECORD', id })
-        }).catch(err => console.log('Delete pengurus background error:', err));
-    } catch(e) {}
+    // Background sync ke Apps Script (Terotentikasi RBAC)
+    callAppsScript('DELETE_PENGURUS_RECORD', { id })
+        .then(res => {
+            if (res && res.success) console.log('Pengurus deleted from sheet');
+        })
+        .catch(err => console.warn('Delete pengurus background error:', err));
 }
 
 // =========================================================================
