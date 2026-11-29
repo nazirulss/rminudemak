@@ -39,23 +39,39 @@ function initHeroMap() {
             attributionControl: false
         });
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const hideHeroSkeleton = () => {
+            const skeleton = document.getElementById('hero-map-skeleton');
+            if (skeleton) {
+                skeleton.style.opacity = '0';
+                setTimeout(() => { if (skeleton && skeleton.parentNode) skeleton.remove(); }, 500);
+            }
+        };
+
+        const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             subdomains: ['a', 'b', 'c'],
             maxZoom: 18,
             attribution: '&copy; OpenStreetMap | RMI PCNU Demak'
         }).addTo(heroGisMap);
 
+        tileLayer.on('load', hideHeroSkeleton);
+        // Fallback jika jaringan lambat / tile cached: sembunyikan skeleton maksimal setelah 1200ms
+        setTimeout(hideHeroSkeleton, 1200);
+
         L.control.zoom({ position: 'topleft' }).addTo(heroGisMap);
 
         heroGisMap.fitBounds(demakBounds, { padding: [10, 10] });
 
-        setTimeout(() => { if (heroGisMap) heroGisMap.invalidateSize(); }, 200);
-        setTimeout(() => { if (heroGisMap) heroGisMap.invalidateSize(); }, 600);
+        // Multi-tier invalidateSize agar peta selalu ter-render sempurna di semua ukuran layar
+        setTimeout(() => { if (heroGisMap) heroGisMap.invalidateSize(); }, 100);
+        setTimeout(() => { if (heroGisMap) heroGisMap.invalidateSize(); }, 350);
+        setTimeout(() => { if (heroGisMap) heroGisMap.invalidateSize(); }, 800);
 
         loadHeroMapMarkers(currentHeroCategory);
         console.log("Hero GIS Map: Berhasil diinisialisasi.");
     } catch (err) {
         console.error("Gagal menginisialisasi heroGisMap:", err);
+        const skeleton = document.getElementById('hero-map-skeleton');
+        if (skeleton && skeleton.parentNode) skeleton.remove();
     }
 }
 
@@ -336,4 +352,21 @@ function loadPublicMapMarkers(activeCategory = 'Semua', activeKecamatan = '') {
 window.initPublicMap = initPublicMap;
 window.recenterPublicMap = recenterPublicMap;
 window.loadPublicMapMarkers = loadPublicMapMarkers;
+
+// Auto-inisialisasi Peta Hero GIS jika wadah peta hadir di DOM (menjamin peta langsung aktif tanpa menunggu klik SPA)
+if (typeof document !== 'undefined') {
+    const triggerHeroMapInit = () => {
+        const heroContainer = document.getElementById('hero-gis-map-container');
+        if (heroContainer && !heroGisMap) {
+            setTimeout(initHeroMap, 100);
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', triggerHeroMapInit);
+    } else {
+        triggerHeroMapInit();
+    }
+}
+
 

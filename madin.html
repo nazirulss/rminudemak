@@ -120,16 +120,16 @@
     <!-- Preconnect Fonts & CDNs -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
     <!-- Compiled Production CSS (Sub-30ms load, Zero CDN blocking) -->
-    <link rel="stylesheet" href="/assets/css/styles.min.css?v=20261128_2050" />
+    <link rel="stylesheet" href="/assets/css/styles.min.css?v=20261129_0835" />
 
     <link
         href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         rel="stylesheet" />
 
     <style>
@@ -190,14 +190,28 @@
         }
 
         .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-            display: inline-block;
-            width: 1em;
-            height: 1em;
+            font-family: 'Material Symbols Outlined' !important;
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
             line-height: 1;
-            overflow: hidden;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
             white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            -moz-osx-font-smoothing: grayscale;
             vertical-align: middle;
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         }
 
         #public-map-container {
@@ -319,8 +333,8 @@
     </style>
 
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
 <body class="bg-background text-on-surface flex flex-col min-h-screen overflow-x-hidden">
     <header
@@ -857,10 +871,10 @@
 
     </footer>
 
-    <script defer src="/assets/js/core-utils.js?v=20261128_2050"></script>
-    <script defer src="/assets/js/gis-map.js?v=20261128_2050"></script>
-    <script defer src="/assets/js/pesantren-direktori.js?v=20261128_2050"></script>
-    <script defer src="/app.js?v=20261128_2050"></script>
+    <script defer src="/assets/js/core-utils.js?v=20261129_0835"></script>
+    <script defer src="/assets/js/gis-map.js?v=20261129_0835"></script>
+    <script defer src="/assets/js/pesantren-direktori.js?v=20261129_0835"></script>
+    <script defer src="/app.js?v=20261129_0835"></script>
     <div id="modal-public-detail"
         class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto animate-slideFadeIn">
 

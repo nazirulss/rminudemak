@@ -171,6 +171,16 @@
                                 <div id="hero-gis-map-container" class="w-full h-full relative z-10"
                                     style="min-height: 260px; height: 100%;"></div>
 
+                                <!-- Skeleton Loading Placeholder (Muncul sebelum peta & tiles Leaflet siap) -->
+                                <div id="hero-map-skeleton" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-900/95 transition-opacity duration-500 pointer-events-none">
+                                    <div class="relative w-12 h-12 flex items-center justify-center mb-2.5">
+                                        <div class="absolute inset-0 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin"></div>
+                                        <span class="material-symbols-outlined text-2xl text-emerald-400 animate-pulse">explore</span>
+                                    </div>
+                                    <p class="text-xs font-semibold text-emerald-200/90 tracking-wide">Memuat Peta Geospasial Demak...</p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">Menyiapkan sebaran 293+ pondok pesantren</p>
+                                </div>
+
                                 <!-- Floating Control: Demak Kota -->
                                 <div class="absolute top-2.5 right-2.5 z-[1001]">
                                     <button id="hero-btn-recenter" onclick="recenterHeroMap()"

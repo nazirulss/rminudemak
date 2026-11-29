@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ASSET_VER = '20261128_2050';
+const ASSET_VER = '20261129_0835';
 
 const headAssets = fs.readFileSync('src/partials/head-assets.html', 'utf8').replaceAll('{{ASSET_VER}}', ASSET_VER);
 const navbar = fs.readFileSync('src/partials/navbar.html', 'utf8');
@@ -594,8 +594,8 @@ for (const cfg of PAGES_CONFIG) {
   }
 
   const leafletBlock = cfg.useLeaflet
-    ? `    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>`
+    ? `    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>`
     : '';
 
   const preloadBlock = cfg.preloadHero
