@@ -47,21 +47,21 @@ async function getPublicPesantren() {
 function getJenisConfig(jenis) {
   const configs = {
     pesantren: {
-      path: '/direktori-pesantren',
+      path: '/pesantren',
       title: 'Direktori Pondok Pesantren Kabupaten Demak — PC RMI NU Demak',
       h1: 'Direktori Pondok Pesantren Kabupaten Demak',
       desc: 'Daftar resmi pondok pesantren terdata di PC RMI NU Kabupaten Demak lengkap dengan alamat kecamatan, pengasuh, dan tautan profil.',
       intro: 'Pangkalan Satu Data Pondok Pesantren di 14 kecamatan se-Kabupaten Demak yang terintegrasi dengan standar Digdaya Pesantren PBNU.'
     },
     madin: {
-      path: '/direktori-madin',
+      path: '/madin',
       title: 'Direktori Madrasah Diniyah (Madin) Kabupaten Demak — RMI NU Demak',
       h1: 'Direktori Madrasah Diniyah (Madin) Kabupaten Demak',
       desc: 'Informasi dan daftar lembaga pendidikan Madrasah Diniyah Takmiliyah serta pesantren penyelenggara diniyah di Kabupaten Demak.',
       intro: 'Lembaga pendidikan keagamaan non-formal Madrasah Diniyah (Ula, Wustha, Ulya) di bawah koordinasi dan pendampingan PC RMI NU Kabupaten Demak.'
     },
     tpq: {
-      path: '/direktori-tpq',
+      path: '/tpq',
       title: 'Direktori TPQ & Lembaga Al-Qur\'an Kabupaten Demak — RMI NU Demak',
       h1: 'Direktori TPQ & Pendidikan Al-Qur\'an Kabupaten Demak',
       desc: 'Direktori Taman Pendidikan Al-Qur\'an (TPQ) dan pesantren tahfidz Al-Qur\'an di wilayah Kabupaten Demak.',
@@ -87,7 +87,9 @@ export default async function handler(req, res) {
   ];
 
   if (kecamatan) {
-    const cleanKecSlug = decodeURIComponent(String(kecamatan)).trim().toLowerCase();
+    let cleanKecSlug = decodeURIComponent(String(kecamatan)).trim().toLowerCase();
+    if (cleanKecSlug === 'demak kota' || cleanKecSlug === 'demak-kota') cleanKecSlug = 'demak';
+    if (cleanKecSlug === 'wonotunggal/wonosalam' || cleanKecSlug === 'wonotunggal-wonosalam') cleanKecSlug = 'wonosalam';
     const matchedKec = DEMAK_KECAMATAN.find((k) => k.toLowerCase() === cleanKecSlug);
 
     if (!matchedKec) {

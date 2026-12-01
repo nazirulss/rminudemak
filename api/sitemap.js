@@ -131,10 +131,7 @@ export default async function handler(req, res) {
     `  <url>\n    <loc>${baseUrl}/layanan</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
     `  <url>\n    <loc>${baseUrl}/panduan</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`,
     `  <url>\n    <loc>${baseUrl}/sambang</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`,
-    `  <url>\n    <loc>${baseUrl}/berita</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`,
-    `  <url>\n    <loc>${baseUrl}/direktori-pesantren</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
-    `  <url>\n    <loc>${baseUrl}/direktori-madin</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
-    `  <url>\n    <loc>${baseUrl}/direktori-tpq</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`
+    `  <url>\n    <loc>${baseUrl}/berita</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`
   ];
   const seenLocs = new Set([
     `${baseUrl}/`,
@@ -146,10 +143,7 @@ export default async function handler(req, res) {
     `${baseUrl}/layanan`,
     `${baseUrl}/panduan`,
     `${baseUrl}/sambang`,
-    `${baseUrl}/berita`,
-    `${baseUrl}/direktori-pesantren`,
-    `${baseUrl}/direktori-madin`,
-    `${baseUrl}/direktori-tpq`
+    `${baseUrl}/berita`
   ]);
 
   const kecamatanEntries = DEMAK_KECAMATAN.map((k) => ({ slug: k.toLowerCase(), lastmod: null }));

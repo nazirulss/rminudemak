@@ -9,7 +9,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 menit
 async function getPesantrenList() {
   const now = Date.now();
   if (cachedPesantren && (now - lastCacheTime < CACHE_TTL)) {
-    return cachedPesantren;
+    return { list: cachedPesantren, backendLoaded: true };
   }
 
   try {
@@ -30,14 +30,14 @@ async function getPesantrenList() {
           return pub !== 'private' && pub !== 'draft';
         });
         lastCacheTime = now;
-        return cachedPesantren;
+        return { list: cachedPesantren, backendLoaded: true };
       }
     }
   } catch (err) {
     // Gunakan cache lama bila API timeout
   }
 
-  return cachedPesantren || [];
+  return { list: cachedPesantren || [], backendLoaded: Boolean(cachedPesantren) };
 }
 
 function findBySlugOrId(list, rawKey) {
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
   const lookupKey = slug || id || '';
   const isCrawler = isSearchCrawler(req.headers && req.headers['user-agent']);
 
-  const list = await getPesantrenList();
+  const { list, backendLoaded } = await getPesantrenList();
   const item = findBySlugOrId(list, lookupKey);
 
   const fallbackImg = 'https://rminudemak.org/assets/img/og_beranda_overview.jpg';
@@ -135,7 +135,18 @@ export default async function handler(req, res) {
   const kitabItems = Array.isArray(item && item.kurikulum_kitab) ? item.kurikulum_kitab : [];
   const jenjangItems = Array.isArray(item && item.jenjang_pendidikan) ? item.jenjang_pendidikan : [];
 
+  const kecSlug = kecamatan ? encodeURIComponent(String(kecamatan).trim().toLowerCase().replace(/^demak\s+kota$/i, 'demak')) : 'demak';
+
   const crawlerBodyHtml = `
+  <header style="border-bottom: 1px solid #e2e8f0; padding: 14px 20px; background: #005c55; color: #ffffff;">
+    <nav aria-label="Navigasi Portal" style="max-width: 780px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600;">
+      <a href="https://rminudemak.org/" style="color: #ffffff; text-decoration: none;">Beranda RMINU Demak</a>
+      <a href="https://rminudemak.org/pesantren" style="color: #fde68a; text-decoration: none;">Direktori Pesantren</a>
+      <a href="https://rminudemak.org/kecamatan/${kecSlug}" style="color: #ffffff; text-decoration: none;">Pesantren Kec. ${escapeHtml(kecamatan)}</a>
+      <a href="https://rminudemak.org/direktori" style="color: #ffffff; text-decoration: none;">Peta Lembaga</a>
+      <a href="https://rminudemak.org/berita" style="color: #ffffff; text-decoration: none;">Warta Berita</a>
+    </nav>
+  </header>
   <main style="max-width: 780px; margin: 0 auto; padding: 32px 20px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; line-height: 1.7;">
     <article>
       <header style="margin-bottom: 20px;">
@@ -212,7 +223,7 @@ export default async function handler(req, res) {
 </body>
 </html>`;
 
-  const isNotFound = Boolean(lookupKey && !item);
+  const isNotFound = Boolean(backendLoaded && lookupKey && !item);
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Vary', 'User-Agent');

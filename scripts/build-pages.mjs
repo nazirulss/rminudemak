@@ -534,8 +534,8 @@ for (const cfg of PAGES_CONFIG) {
   // Injeksi SSR Fallback Cards untuk Halaman Direktori, Pesantren, Madin, dan TPQ agar Googlebot tidak melihat kontainer kosong
   if (['direktori.html', 'pesantren.html', 'madin.html', 'tpq.html'].includes(cfg.outFile)) {
     pageContent = pageContent.replace(
-      '<div id="grid-pesantren" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn"></div>',
-      `<div id="grid-pesantren" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn">\n${buildFallbackPesantrenHtml()}\n</div>`
+      /<div id="grid-pesantren"\s+class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn"><\/div>/,
+      `<div id="grid-pesantren"\n                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn">\n${buildFallbackPesantrenHtml()}\n</div>`
     );
 
     if (cfg.h1Title) {

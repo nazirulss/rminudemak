@@ -30,6 +30,13 @@ const fallbackArticles = [
   },
   {
     id: "BRT-2026-016",
+    slug: "rmi-pwnu-jateng-dan-rmi-pcnu-demak-gelar-sambang-pesantren",
+    judul: "RMI PWNU Jateng dan PCNU Demak Gelar Sambang Pesantren: Sinergi Kebangsaan, Tata Kelola Hukum, dan Transformasi Digital Pesantren",
+    ringkasan: "RMI PWNU Jateng dan PCNU Demak bersinergi perkuat ekosistem, sinergi digital, dan mitigasi dinamika pesantren.",
+    cover_image_url: "https://lh3.googleusercontent.com/d/1hhcOX6cN4G89hP0d0Ap3_YNf4-uN1Xzl"
+  },
+  {
+    id: "BRT-2026-016-ALIAS",
     slug: "rmi-pwnu-jateng-dan-pcnu-demak-gelar-sambang-pesantren",
     judul: "RMI PWNU Jateng dan PCNU Demak Gelar Sambang Pesantren: Sinergi Kebangsaan, Tata Kelola Hukum, dan Transformasi Digital Pesantren",
     ringkasan: "RMI PWNU Jateng dan PCNU Demak bersinergi perkuat ekosistem, sinergi digital, dan mitigasi dinamika pesantren.",
@@ -61,12 +68,12 @@ const fallbackArticles = [
 async function getArticlesFromBackend() {
   const now = Date.now();
   if (cachedArticles && (now - lastCacheTime < CACHE_TTL)) {
-    return cachedArticles;
+    return { articles: cachedArticles, backendLoaded: true };
   }
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500); // 3.5 detik batas timeout
+    const timeout = setTimeout(() => controller.abort(), 8000); // 8 detik batas timeout agar tahan cold-start GAS
 
     const apiUrl = 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec?action=GET_BERITA';
     const response = await fetch(apiUrl, { signal: controller.signal, redirect: 'follow' });
@@ -77,14 +84,14 @@ async function getArticlesFromBackend() {
       if (json && Array.isArray(json.data) && json.data.length > 0) {
         cachedArticles = json.data;
         lastCacheTime = now;
-        return cachedArticles;
+        return { articles: cachedArticles, backendLoaded: true };
       }
     }
   } catch (err) {
     // Abaikan error jaringan/timeout agar fallback tetap melayani
   }
 
-  return cachedArticles || fallbackArticles;
+  return { articles: cachedArticles || fallbackArticles, backendLoaded: Boolean(cachedArticles) };
 }
 
 export default async function handler(req, res) {
@@ -96,9 +103,12 @@ export default async function handler(req, res) {
   const defaultImg = "https://lh3.googleusercontent.com/d/11T-G4tRAy1jR1_peHE8_pAaOoozDCCq2";
 
   let article = null;
+  let backendLoaded = false;
 
   if (lookupKey) {
-    const articles = await getArticlesFromBackend();
+    const resData = await getArticlesFromBackend();
+    const articles = resData.articles;
+    backendLoaded = resData.backendLoaded;
     const cleanKey = String(lookupKey).toLowerCase().trim();
     article = articles.find(a => 
       (a.slug && a.slug.toLowerCase() === cleanKey) || 
@@ -114,7 +124,7 @@ export default async function handler(req, res) {
     }
   }
 
-  const isNotFound = Boolean(lookupKey && !article);
+  const isNotFound = Boolean(backendLoaded && lookupKey && !article);
   const title = t || (article && article.judul) || defaultTitle;
   const description = desc || (article && (article.ringkasan || article.isi_lengkap)) || defaultDesc;
   let rawImage = img || (article && article.cover_image_url) || defaultImg;
@@ -176,6 +186,15 @@ export default async function handler(req, res) {
   }).replace(/</g, '\\u003c');
 
   const crawlerBodyHtml = `
+  <header style="border-bottom: 1px solid #e2e8f0; padding: 14px 20px; background: #005c55; color: #ffffff;">
+    <nav aria-label="Navigasi Portal" style="max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600;">
+      <a href="https://rminudemak.org/" style="color: #ffffff; text-decoration: none;">Beranda RMINU Demak</a>
+      <a href="https://rminudemak.org/berita" style="color: #fde68a; text-decoration: none;">Warta Berita</a>
+      <a href="https://rminudemak.org/pesantren" style="color: #ffffff; text-decoration: none;">Direktori Pesantren</a>
+      <a href="https://rminudemak.org/direktori" style="color: #ffffff; text-decoration: none;">Peta Lembaga</a>
+      <a href="https://rminudemak.org/profil" style="color: #ffffff; text-decoration: none;">Profil PC RMI NU Demak</a>
+    </nav>
+  </header>
   <main style="max-width: 760px; margin: 0 auto; padding: 32px 20px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; line-height: 1.7;">
     <article>
       <header style="margin-bottom: 24px;">
