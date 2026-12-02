@@ -1,7 +1,74 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ASSET_VER = '20261129_0835';
+const ASSET_VER = '20261202_0840';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw-0Y0IM-uR326H4bkWAvbQ179Q5NrfgJT8ihOf8lY7C_joVwrT136fPRjRqu8U9jhU/exec';
+
+function escapeHtmlBuild(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function generateSlugBuild(item) {
+  if (!item) return '';
+  const rawName = String(item.nama || item.nama_resmi || '').toLowerCase();
+  const baseName = rawName.replace(/^(pondok\s+pesantren|pesantren|ponpes|pp\.|pp)\s+/i, '');
+  const slug = baseName
+    .trim()
+    .replace(/['"’`]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+  return slug || (item.kode_pesantren ? String(item.kode_pesantren).toLowerCase() : String(item.id || ''));
+}
+
+async function fetchLiveBuildData(actionName) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${GAS_API_URL}?action=${actionName}`, {
+      signal: controller.signal,
+      redirect: 'follow'
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && Array.isArray(json.data) && json.data.length > 0) {
+        return json.data;
+      }
+    }
+  } catch (e) {
+    // Fallback ke data lokal bila offline
+  } finally {
+    clearTimeout(timeout);
+  }
+  return null;
+}
+
+const [livePesantrenRaw, liveBeritaRaw] = await Promise.all([
+  fetchLiveBuildData('GET_ALL_PESANTREN'),
+  fetchLiveBuildData('GET_BERITA')
+]);
+
+const LIVE_PESANTREN_LIST = Array.isArray(livePesantrenRaw)
+  ? livePesantrenRaw.filter((p) => {
+      if (!p) return false;
+      const pub = String(p.status_publikasi || p.visibilitas || 'public').toLowerCase().trim();
+      return pub !== 'private' && pub !== 'draft';
+    })
+  : [];
+
+const LIVE_BERITA_LIST = Array.isArray(liveBeritaRaw)
+  ? liveBeritaRaw.filter((b) => {
+      if (!b || !b.slug) return false;
+      const st = String(b.status || 'published').toLowerCase().trim();
+      return st === 'published' || st === 'publish' || st === 'aktif';
+    })
+  : [];
 
 const headAssets = fs.readFileSync('src/partials/head-assets.html', 'utf8').replaceAll('{{ASSET_VER}}', ASSET_VER);
 const navbar = fs.readFileSync('src/partials/navbar.html', 'utf8');
@@ -491,6 +558,39 @@ function buildJsonLd(cfg) {
     });
   }
 
+  // Schema Tambahan Khusus Beranda (FAQPage Entitas RMINU Demak)
+  if (cfg.urlPath === '/') {
+    graph.push({
+      '@type': 'FAQPage',
+      'mainEntity': [
+        {
+          '@type': 'Question',
+          'name': 'Apa itu RMINU Demak dan apa tugas utamanya?',
+          'acceptedAnswer': {
+            '@type': 'Answer',
+            'text': 'RMINU Demak (PC RMI NU Kabupaten Demak) adalah lembaga resmi Nahdlatul Ulama Kabupaten Demak yang mewadahi dan mendampingi pondok pesantren, madrasah diniyah, dan TPQ dalam tata kelola kelembagaan, pendidikan salaf, perlindungan santri ramah anak, serta digitalisasi satu data.'
+          }
+        },
+        {
+          '@type': 'Question',
+          'name': 'Berapa jumlah pesantren dan lembaga yang terdata di RMINU Demak?',
+          'acceptedAnswer': {
+            '@type': 'Answer',
+            'text': 'Pangkalan Satu Data RMINU Demak menghimpun lebih dari 293 Pondok Pesantren, 540+ Madrasah Diniyah (Madin), dan 850+ TPQ yang tersebar di 14 kecamatan se-Kabupaten Demak.'
+          }
+        },
+        {
+          '@type': 'Question',
+          'name': 'Di mana alamat Sekretariat resmi PC RMI NU Kabupaten Demak?',
+          'acceptedAnswer': {
+            '@type': 'Answer',
+            'text': 'Sekretariat PC RMI NU Kabupaten Demak beralamat di Gedung PCNU Kabupaten Demak Lantai 2, Jl. Sultan Fatah No. 10, Demak Kota, Jawa Tengah, dengan email resmi info@rminudemak.or.id.'
+          }
+        }
+      ]
+    });
+  }
+
   // Schema Tambahan Khusus Panduan (FAQPage)
   if (cfg.urlPath === '/panduan') {
     graph.push({
@@ -531,12 +631,42 @@ for (const cfg of PAGES_CONFIG) {
   const canonicalUrl = `https://rminudemak.org${cfg.urlPath}`;
   let pageContent = fs.readFileSync(cfg.srcFile, 'utf8');
 
-  // Injeksi SSR Fallback Cards untuk Halaman Direktori, Pesantren, Madin, dan TPQ agar Googlebot tidak melihat kontainer kosong
+  // Injeksi SSR Fallback Cards + Indeks Lengkap 293+ Pesantren untuk Halaman Direktori, Pesantren, Madin, dan TPQ
   if (['direktori.html', 'pesantren.html', 'madin.html', 'tpq.html'].includes(cfg.outFile)) {
     pageContent = pageContent.replace(
       /<div id="grid-pesantren"\s+class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn"><\/div>/,
       `<div id="grid-pesantren"\n                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 animate-slideFadeIn">\n${buildFallbackPesantrenHtml()}\n</div>`
     );
+
+    if (['direktori.html', 'pesantren.html'].includes(cfg.outFile) && LIVE_PESANTREN_LIST.length > 0) {
+      const seenSlugs = new Set();
+      const indexLinksHtml = LIVE_PESANTREN_LIST.map((item) => {
+        const slug = generateSlugBuild(item);
+        if (!slug || seenSlugs.has(slug)) return '';
+        seenSlugs.add(slug);
+        const nama = escapeHtmlBuild(item.nama || item.nama_resmi || 'Pondok Pesantren');
+        const kec = escapeHtmlBuild(item.kecamatan || 'Demak');
+        return `<a href="/pesantren/${encodeURIComponent(slug)}" class="text-xs text-slate-700 hover:text-primary hover:underline truncate block py-1"><span class="font-semibold">${nama}</span> <span class="text-slate-400">(${kec})</span></a>`;
+      }).filter(Boolean).join('\n                        ');
+
+      const indexSectionHtml = `
+                <section aria-label="Indeks Lengkap Pondok Pesantren Kabupaten Demak" class="mt-12 pt-8 border-t border-slate-200/80">
+                    <details class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs" open>
+                        <summary class="text-sm sm:text-base font-extrabold text-slate-900 cursor-pointer flex items-center justify-between gap-2">
+                            <span>Indeks Lengkap Pondok Pesantren Kabupaten Demak (${seenSlugs.size} Lembaga Tervalidasi)</span>
+                            <span class="text-xs font-semibold text-primary">Lihat Semua &darr;</span>
+                        </summary>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 mt-4 pt-4 border-t border-slate-100">
+                        ${indexLinksHtml}
+                        </div>
+                    </details>
+                </section>`;
+
+      pageContent = pageContent.replace(
+        '            </section>\n\n        </div>\n\n        <!-- ======================================================== -->\n        <!-- SUBPAGE DETAIL PESANTREN',
+        `${indexSectionHtml}\n            </section>\n\n        </div>\n\n        <!-- ======================================================== -->\n        <!-- SUBPAGE DETAIL PESANTREN`
+      );
+    }
 
     if (cfg.h1Title) {
       pageContent = pageContent.replace(
@@ -585,11 +715,50 @@ for (const cfg of PAGES_CONFIG) {
     }
   }
 
-  // Injeksi SSR Fallback Articles untuk Halaman Berita
+  // Injeksi SSR Berita (Live GAS atau Fallback) untuk Halaman Berita
   if (cfg.outFile === 'berita.html') {
+    const beritaItems = LIVE_BERITA_LIST.length > 0
+      ? LIVE_BERITA_LIST.map((b) => ({
+          slug: String(b.slug || b.id).trim(),
+          judul: b.judul || 'Warta RMINU Demak',
+          ringkasan: b.ringkasan || b.isi_lengkap || 'Liputan kegiatan dan khazanah santri PC RMI NU Kabupaten Demak.',
+          kategori: b.kategori || 'Warta Organisasi',
+          media: b.media || 'Media RMINU Demak',
+          published: b.published_at ? String(b.published_at).split('T')[0] : '2026',
+          cover: (b.cover_image_url && String(b.cover_image_url).startsWith('http')) ? b.cover_image_url : 'https://rminudemak.org/assets/img/og_beranda_overview.jpg'
+        }))
+      : FALLBACK_BERITA_LIST;
+
+    const beritaCardsHtml = beritaItems.map((item) => `
+      <div class="group flex flex-col sm:flex-row bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs hover:shadow-md transition-all duration-300">
+        <div class="sm:w-2/5 h-48 sm:h-auto relative overflow-hidden flex-shrink-0 bg-slate-900">
+          <img src="${escapeHtmlBuild(item.cover)}" alt="${escapeHtmlBuild(item.judul)}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+        </div>
+        <div class="sm:w-3/5 p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold rounded-full">${escapeHtmlBuild(item.kategori)}</span>
+              <span class="text-[10px] text-slate-400 font-medium">${escapeHtmlBuild(item.published)}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug mb-2 group-hover:text-emerald-700 transition-colors">
+              <a href="/berita/${encodeURIComponent(item.slug)}" class="text-inherit no-underline">${escapeHtmlBuild(item.judul)}</a>
+            </h3>
+            <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-3">${escapeHtmlBuild(String(item.ringkasan).replace(/<[^>]+>/g, '').slice(0, 180))}</p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-primary">
+            <span>${escapeHtmlBuild(item.media)}</span>
+            <a href="/berita/${encodeURIComponent(item.slug)}" class="hover:underline">Baca Selengkapnya &rarr;</a>
+          </div>
+        </div>
+      </div>`).join('\n');
+
     pageContent = pageContent.replace(
       '<div id="berita-page-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">',
-      `<div id="berita-page-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">\n${buildFallbackBeritaHtml()}`
+      `<div id="berita-page-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">\n${beritaCardsHtml}`
+    );
+    pageContent = pageContent.replace(
+      '>17 Berita</span>',
+      `>${beritaItems.length} Berita</span>`
     );
   }
 
@@ -613,8 +782,12 @@ for (const cfg of PAGES_CONFIG) {
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>${cfg.title}</title>
+    <link rel="shortcut icon" href="/assets/img/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/img/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192x192.png" />
     <link rel="icon" type="image/png" sizes="256x256" href="/assets/img/logo_rmi.png" />
-    <link rel="apple-touch-icon" sizes="256x256" href="/assets/img/logo_rmi.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/assets/img/favicon-192x192.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#005c55" />
 ${preloadBlock}    <meta property="og:type" content="website" />

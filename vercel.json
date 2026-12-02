@@ -26,7 +26,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/favicon.ico", "destination": "/assets/img/logo_rmi.png" },
+    { "source": "/favicon.ico", "destination": "/assets/img/favicon-48x48.png" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/share", "destination": "/api/share" },
     { "source": "/berita/share", "destination": "/api/share" },
