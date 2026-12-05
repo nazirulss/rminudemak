@@ -374,9 +374,9 @@ if (typeof document !== 'undefined') {
         // Cadangan otomatis saat browser idle (tidak menghambat LCP & FCP awal)
         const scheduleIdle = () => {
             if ('requestIdleCallback' in window) {
-                window.requestIdleCallback(() => setTimeout(startOnce, 600), { timeout: 2500 });
+                window.requestIdleCallback(() => setTimeout(startOnce, 1800), { timeout: 4000 });
             } else {
-                setTimeout(startOnce, 1800);
+                setTimeout(startOnce, 3500);
             }
         };
 

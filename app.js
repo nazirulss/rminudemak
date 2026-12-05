@@ -657,10 +657,10 @@ document.addEventListener('DOMContentLoaded', () => {
         lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
     });
 
-    // 3. SLIDER HERO BERANDA (mulai setelah halaman stabil agar tidak memicu re-LCP saat muat awal)
+    // 3. SLIDER HERO BERANDA (mulai setelah fase LCP awal agar tidak memicu re-paint LCP di 5-10 detik)
     const slides = document.querySelectorAll('.slide-img');
     let currentSlide = 0;
-    if (slides.length > 1) {
+    if (slides.length > 0) {
         const startHeroSlider = () => {
             setInterval(() => {
                 slides[currentSlide].classList.remove('opacity-100');
@@ -668,12 +668,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentSlide = (currentSlide + 1) % slides.length;
                 slides[currentSlide].classList.remove('opacity-0');
                 slides[currentSlide].classList.add('opacity-100');
-            }, 5000);
+            }, 6000);
         };
         if (document.readyState === 'complete') {
-            setTimeout(startHeroSlider, 8000);
+            setTimeout(startHeroSlider, 9000);
         } else {
-            window.addEventListener('load', () => setTimeout(startHeroSlider, 8000), { once: true });
+            window.addEventListener('load', () => setTimeout(startHeroSlider, 9000), { once: true });
         }
     }
 
