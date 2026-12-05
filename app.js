@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (typeof renderBeritaFullPage === 'function') renderBeritaFullPage();
         }
 
-        if (targetId === 'beranda' && typeof initHeroMap === 'function') {
+        if (targetId === 'beranda' && updateHash && typeof initHeroMap === 'function') {
             setTimeout(() => {
                 if (!heroGisMap) initHeroMap();
                 else heroGisMap.invalidateSize();

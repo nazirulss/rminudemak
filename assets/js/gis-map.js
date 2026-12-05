@@ -353,12 +353,37 @@ window.initPublicMap = initPublicMap;
 window.recenterPublicMap = recenterPublicMap;
 window.loadPublicMapMarkers = loadPublicMapMarkers;
 
-// Auto-inisialisasi Peta Hero GIS jika wadah peta hadir di DOM (menjamin peta langsung aktif tanpa menunggu klik SPA)
+// Auto-inisialisasi Peta Hero GIS secara non-blocking (setelah idle / interaksi pertama agar LCP Hero super cepat)
 if (typeof document !== 'undefined') {
     const triggerHeroMapInit = () => {
         const heroContainer = document.getElementById('hero-gis-map-container');
-        if (heroContainer && !heroGisMap) {
-            setTimeout(initHeroMap, 100);
+        if (!heroContainer || heroGisMap) return;
+
+        let started = false;
+        const startOnce = () => {
+            if (started || heroGisMap) return;
+            started = true;
+            initHeroMap();
+        };
+
+        // Muat segera saat pengguna berinteraksi dengan area peta atau halaman
+        ['pointerdown', 'keydown', 'scroll'].forEach((evt) => {
+            window.addEventListener(evt, startOnce, { once: true, passive: true });
+        });
+
+        // Cadangan otomatis saat browser idle (tidak menghambat LCP & FCP awal)
+        const scheduleIdle = () => {
+            if ('requestIdleCallback' in window) {
+                window.requestIdleCallback(() => setTimeout(startOnce, 600), { timeout: 2500 });
+            } else {
+                setTimeout(startOnce, 1800);
+            }
+        };
+
+        if (document.readyState === 'complete') {
+            scheduleIdle();
+        } else {
+            window.addEventListener('load', scheduleIdle, { once: true });
         }
     };
 

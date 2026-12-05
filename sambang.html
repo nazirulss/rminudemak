@@ -153,10 +153,14 @@
 
     <link
         href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet" />
+        rel="stylesheet" media="print" onload="this.media='all'" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    </noscript>
 
     <style>
         body {
@@ -299,11 +303,7 @@
         }
 
         .page-section.active {
-
             display: block;
-
-            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-
         }
 
         @keyframes slideUpFade {
@@ -370,7 +370,7 @@
             <div class="flex items-center gap-3 cursor-pointer spa-link group" data-target="beranda">
                 <div
                     class="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-xl sm:rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-1 flex items-center justify-center shadow-md group-hover:bg-white/20 transition-all flex-shrink-0">
-                    <img src="/assets/img/logo_rmi.png" alt="Logo RMI NU"
+                    <img src="/assets/img/favicon-96x96.png" alt="Logo RMI NU" width="56" height="56"
                         class="h-full w-full object-contain drop-shadow" />
                 </div>
                 <div class="flex flex-col">
